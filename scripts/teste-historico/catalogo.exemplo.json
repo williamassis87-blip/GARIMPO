@@ -1,0 +1,7 @@
+[
+  { "produto": "Totem de autoatendimento", "descricao": "Cliente faz o pedido sozinho, sem fila no balcão", "sinais": "fila no balcão, demora para pedir, falta de atendente" },
+  { "produto": "Colibri Delivery", "descricao": "Delivery próprio e integrações com aplicativos", "sinais": "pergunta sobre delivery, iFood, pedidos de app, entregas" },
+  { "produto": "Licença adicional (nova loja)", "descricao": "Nova unidade ou novo caixa", "sinais": "segunda loja, filial, novo ponto, mais um caixa" },
+  { "produto": "Painel de pedidos", "descricao": "Painel na cozinha e na retirada", "sinais": "pedido errado, pedido esquecido, cozinha perdida, chamar cliente pelo número" },
+  { "produto": "Qnow", "descricao": "Chamada de senha / fila", "sinais": "chamar cliente pelo número, senha, fila de retirada" }
+]

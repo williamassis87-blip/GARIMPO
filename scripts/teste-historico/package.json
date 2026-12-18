@@ -1,0 +1,14 @@
+{
+  "name": "garimpo-teste-historico",
+  "private": true,
+  "type": "module",
+  "description": "Passo 1 do briefing: lê 60–90 dias do Tiflux da revenda, roda triagem + análise e gera um CSV para o time avaliar.",
+  "scripts": {
+    "teste": "node --experimental-strip-types --test src/*.test.ts",
+    "rodar": "node --experimental-strip-types src/main.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "zod": "^3.25.0"
+  }
+}

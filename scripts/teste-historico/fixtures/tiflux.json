@@ -1,0 +1,127 @@
+{
+ "tickets": [
+  {
+   "ticket_number": 1001,
+   "title": "Fila no balcão",
+   "description": "<p>Bom dia, no sábado a <b>fila no balcão</b> ficou enorme e os clientes reclamaram.</p><p>Meu CPF é 123.456.789-09.</p>",
+   "client": {
+    "id": 337,
+    "name": "Pizzaria Fictícia"
+   },
+   "requestor": {
+    "name": "João Dono",
+    "email": "joao@exemplo.com"
+   },
+   "created_at": "2026-11-10T12:00:00Z"
+  },
+  {
+   "ticket_number": 1002,
+   "title": "Impressora",
+   "description": "<p>A impressora parou.</p>",
+   "client": {
+    "id": 338,
+    "name": "Lanchonete Fictícia"
+   },
+   "requestor": {
+    "name": "Ana"
+   },
+   "created_at": "2026-11-12T12:00:00Z"
+  }
+ ],
+ "respostas": {
+  "1001": [
+   {
+    "id": 1,
+    "answer_time": "2026-11-10T12:10:00Z",
+    "author": "Técnico Pedro",
+    "user_id": 10,
+    "name": "Entendi, vou verificar a configuração do caixa."
+   },
+   {
+    "id": 2,
+    "answer_time": "2026-11-10T12:30:00Z",
+    "author": "João Dono",
+    "user_id": null,
+    "name": "<p>Obrigado!</p>"
+   },
+   {
+    "id": 3,
+    "answer_time": "2026-11-10T13:00:00Z",
+    "author": "João Dono",
+    "user_id": null,
+    "name": "Tem como o cliente pedir sozinho, tipo um totem? Meu cartão é 4111 1111 1111 1111"
+   }
+  ],
+  "1002": [
+   {
+    "id": 4,
+    "answer_time": "2026-11-12T12:05:00Z",
+    "author": "Técnico Pedro",
+    "user_id": 10,
+    "name": "Reiniciei o serviço de impressão."
+   }
+  ]
+ },
+ "chats": [
+  {
+   "id": 555,
+   "client": {
+    "id": 337,
+    "name": "Pizzaria Fictícia"
+   },
+   "created_at": "2026-11-20T15:00:00Z",
+   "ticket": null
+  }
+ ],
+ "mensagens": {
+  "555": [
+   {
+    "id": "1",
+    "author": {
+     "type": "bot",
+     "name": null
+    },
+    "created_at": "2026-11-20T15:00:00Z",
+    "direction": "outbound",
+    "text": "Mensagem automática: escolha uma opção",
+    "type": "text"
+   },
+   {
+    "id": "2",
+    "author": {
+     "type": "client",
+     "id": null,
+     "name": null
+    },
+    "created_at": "2026-11-20T15:01:00Z",
+    "direction": "inbound",
+    "text": "Vamos abrir a segunda loja em março, precisa de outra licença? Meu e-mail é dono@pizzaria.com e o fone (11) 98765-4321",
+    "type": "text"
+   },
+   {
+    "id": "3",
+    "author": {
+     "type": "attendant",
+     "id": 10,
+     "name": "Pedro"
+    },
+    "created_at": "2026-11-20T15:02:00Z",
+    "direction": "outbound",
+    "text": "Vou passar para o comercial.",
+    "type": "text"
+   },
+   {
+    "id": "4",
+    "author": {
+     "type": "client",
+     "id": null,
+     "name": null
+    },
+    "created_at": "2026-11-20T15:03:00Z",
+    "direction": "inbound",
+    "text": null,
+    "type": "attachment"
+   }
+  ]
+ }
+}
