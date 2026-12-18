@@ -181,7 +181,7 @@ create table uso_google (
 create index on uso_google (revenda_id, criado_em);
 
 -- atualizado_em / fechado_em automáticos
-create function tocar_oportunidade() returns trigger language plpgsql as $$
+create function tocar_oportunidade() returns trigger language plpgsql set search_path = public as $$
 begin
   new.atualizado_em := now();
   if new.status = 'fechou' and old.status is distinct from 'fechou' then

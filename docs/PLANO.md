@@ -1,7 +1,7 @@
 # Garimpo — Plano da Fase 1 (para aprovação)
 
-Status: **aguardando aprovação**. Nenhum código de aplicação foi escrito ainda.
-Prontos para revisão: migrações do banco, políticas RLS e teste de isolamento.
+Status: **aprovado em 18/12/2026**. Projeto Supabase `Garimpo` (sa-east-1) criado, 5 migrações aplicadas,
+teste de isolamento 15/15 no projeto real e dados fictícios carregados (`supabase/seed.sql`).
 
 ## 1. Estrutura de pastas
 
@@ -95,14 +95,39 @@ igual vale para o painel. O MCP **nunca** usa service_role.
 6. Alerta por e-mail.
 7. Deploy do painel + domínio.
 
-## 6. Riscos abertos
+## 6. Novos pedidos (18/12) — entram depois do item 5 da ordem acima
+
+### 6.1 Aba Relatórios (gráficos com drill-down)
+Todos com filtro de período e respeitando a RLS (vendedor vê só o dele).
+- **Funil de conversão:** nova → contatado → fechou / perdida, com taxa em cada etapa.
+- **Roscas com drill:** fechado por origem → clique abre por produto → por vendedor → lista de clientes.
+  Mesma rosca por urgência e por produto.
+- **Linhas:** R$ fechado por mês (métrica principal); oportunidades criadas × fechadas por semana.
+- **Tempo:** dias médios até o primeiro contato e até o fechamento.
+- **Ranking de vendedores:** fechado, taxa de conversão, oportunidades paradas há mais de 7 dias.
+- **Qualidade da IA:** % de oportunidades perdidas por origem e urgência. Se "alta" não converte mais
+  que "baixa", a priorização está errada — é o alarme de que o vendedor vai parar de confiar.
+- **ROI da revenda:** R$ fechado ÷ (custo IA + Google + mensalidade Garimpo).
+- Exige nova tabela `oportunidade_eventos` (histórico de status com data) para medir tempo e funil.
+
+### 6.2 Integração com outros softwares
+"Qualquer software" não é especificável; o desenho é uma porta de entrada e uma de saída genéricas:
+- **API de entrada** (`POST /ingestao/clientes`, `/assinaturas`, `/conversas`) com chave por revenda,
+  no formato padrão do briefing. Qualquer sistema que consiga mandar JSON pluga sem código nosso.
+- **Webhooks de saída:** evento `oportunidade.criada` / `oportunidade.fechou` para CRM, WhatsApp, Zapier/n8n.
+- **MCP** para assistentes de IA (seção 4).
+- Adaptadores dedicados só para os 2–3 sistemas que as revendas realmente usam (Gestor 7 primeiro).
+
+## 7. Riscos abertos
 
 - **Gestor 7:** sem documentação nem autorização para uma empresa de terceiro. O piloto depende de CSV até isso chegar.
 - **Google Places (fase 2):** a API oficial devolve no máximo 5 avaliações por lugar. Contar "14 reclamações no mês" não é possível por ela; o diagnóstico público precisa ser redesenhado antes da fase 2.
 - **Mapeamento de produtos:** se a revenda não vincular os produtos assinados ao portfólio, a lacuna fica errada. A tela de importação precisa obrigar esse vínculo.
+- **Lacunas = ruído:** nos dados fictícios, 30 clientes geram 224 lacunas (~7 por cliente). Sem a IA filtrar por evidência, o vendedor recebe uma lista inútil.
+- **Aviso do Supabase:** `admin_uso_por_revenda` é security definer exposta a usuários logados — intencional, ela barra quem não é admin do Garimpo.
 - **MCP:** só vale se os vendedores usarem o Claude no dia a dia. Validar com a Plan antes de construir.
 
-## 7. Como rodar os testes de banco localmente
+## 8. Como rodar os testes de banco localmente
 
 ```bash
 createdb garimpo_teste
