@@ -118,10 +118,10 @@ Testes: `supabase/tests/*.sql` (RLS e importação), `*.test.ts` (regras, CSV, c
 Deploy (18/12): Railway, projeto `garimpo`, serviço `garimpo-web` (raiz `apps/web`, Dockerfile + Caddy),
 deploy automático a cada push na `main` que mexa em `apps/web/**`.
 Endereço provisório: https://garimpo-web-production-bc89c394.up.railway.app
-Domínio próprio: **app.garimpocrm.com.br** (criado no Railway; aguarda DNS no registro.br):
-- CNAME `app` → `poooevb2.up.railway.app`
-- TXT `_railway-verify.app` → `railway-verify=0a38ec29df3309d79fe11003b1647431cfe78b58092e26b526a60d8c73feaaed`
-O domínio raiz (garimpocrm.com.br) fica livre para um site de apresentação: o DNS do registro.br não aceita CNAME na raiz.
+Domínio próprio: **app.usegarimpo.com.br** (criado no Railway; aguarda registro do domínio e DNS no registro.br):
+- CNAME `app` → `2slfxw2p.up.railway.app`
+- TXT `_railway-verify.app` → `railway-verify=a4e2c830ea3980d4660feaa1a65906764b193e56db2bc14734a86523e8500d29`
+O domínio raiz (usegarimpo.com.br) fica livre para um site de apresentação: o DNS do registro.br não aceita CNAME na raiz.
 Tema claro/escuro/sistema (escala de cores por variáveis CSS; paleta dos gráficos validada nos dois fundos).
 
 Pendente da fase 1: **primeiro diagnóstico real (bloqueado pela chave)**, rotina semanal (pg_cron), alertas por e-mail
