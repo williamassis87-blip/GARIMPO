@@ -2,8 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Paleta de gráficos (referência validada: slots categóricos em ordem fixa). */
+/* Paleta de gráficos (referência validada: slots categóricos em ordem fixa; escuro validado sobre #0f172a). */
 :root {
+  color-scheme: light;
   --surface-1: #ffffff;
   --text-primary: #191919;
   --text-secondary: #666666;
@@ -16,6 +17,21 @@
   --series-6: #008a17;
   --series-7: #6a4ce2;
   --series-8: #ec4647;
+}
+.dark {
+  color-scheme: dark;
+  --surface-1: #0f172a;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #334155;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
 }
 
 @layer components {

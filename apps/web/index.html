@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Garimpo</title>
+    <script>
+      // Aplica o tema antes de pintar a página (evita piscar branco no modo escuro).
+      (function () {
+        var t = localStorage.getItem('garimpo-tema') || 'sistema'
+        if (t === 'escuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark')
+      })()
+    </script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased">
     <div id="root"></div>

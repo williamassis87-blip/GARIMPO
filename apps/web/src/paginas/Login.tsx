@@ -17,7 +17,7 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-gradient-to-br from-slate-900 to-slate-700 p-4">
+    <div className="grid min-h-screen place-items-center bg-gradient-to-br from-[#0f172a] to-[#334155] p-4">
       <form onSubmit={entrar} className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
         <div className="mb-6">
           <div className="text-2xl font-bold">⛏️ Garimpo</div>
