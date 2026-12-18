@@ -25,18 +25,18 @@ export default function MinhaConta() {
 
   return (
     <div className="max-w-md space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Minha conta</h1>
-      <div className="cartao text-sm">
+      <h1 className="text-[22px] font-semibold tracking-[-0.02em] md:text-2xl">Minha conta</h1>
+      <div className="painel p-4 text-sm">
         <div className="font-medium">{perfil?.nome}</div>
-        <div className="text-slate-500">{sessao?.user.email}</div>
+        <div className="text-suave">{sessao?.user.email}</div>
       </div>
-      <form onSubmit={trocar} className="cartao space-y-3">
+      <form onSubmit={trocar} className="painel p-4 space-y-3">
         <h2 className="font-semibold">Trocar senha</h2>
         <input className="campo w-full" type="password" placeholder="Nova senha" autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
         <input className="campo w-full" type="password" placeholder="Repita a nova senha" autoComplete="new-password" value={confirma} onChange={(e) => setConfirma(e.target.value)} />
-        <p className="text-xs text-slate-500">Mínimo de 10 caracteres, com letras e números. Não reaproveite a senha de outros serviços.</p>
-        {msg && <p className={`text-sm ${msg.ok ? 'text-green-700' : 'text-red-600'}`}>{msg.texto}</p>}
-        <button className="botao-primario" disabled={enviando || !senha}>{enviando ? 'Salvando…' : 'Salvar nova senha'}</button>
+        <p className="text-xs text-suave">Mínimo de 10 caracteres, com letras e números. Não reaproveite a senha de outros serviços.</p>
+        {msg && <p className={`text-sm ${msg.ok ? 'text-sucesso' : 'text-atencao'}`}>{msg.texto}</p>}
+        <button className="btn-primario" disabled={enviando || !senha}>{enviando ? 'Salvando…' : 'Salvar nova senha'}</button>
       </form>
     </div>
   )

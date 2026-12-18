@@ -1,44 +1,82 @@
+@import '@fontsource-variable/inter';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Paleta de gráficos (referência validada: slots categóricos em ordem fixa; escuro validado sobre #0f172a). */
+/* ── Tokens ─────────────────────────────────────────────────────────────
+   Escuro (padrão do produto) usa a paleta definida para o Garimpo.
+   Claro é o equivalente com o mesmo papel para cada cor.            */
 :root {
   color-scheme: light;
+  --fundo: 246 247 249;
+  --fundo-2: 255 255 255;
+  --superficie: 255 255 255;
+  --elevada: 255 255 255;
+  --borda: 227 231 237;
+  --divisor: 238 241 245;
+  --texto: 11 18 32;
+  --suave: 91 103 121;
+  --fraco: 138 148 166;
+  --sucesso: 22 163 74;
+  --oportunidade: 217 119 6;
+  --atencao: 220 38 38;
+  --info: 37 99 235;
+  --marca: 217 119 6;
+
+  /* gráficos (paleta categórica validada) */
   --surface-1: #ffffff;
-  --text-primary: #191919;
-  --text-secondary: #666666;
-  --grid: #e5e7eb;
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --series-4: #f2a600;
-  --series-5: #ee7fac;
-  --series-6: #008a17;
-  --series-7: #6a4ce2;
-  --series-8: #ec4647;
+  --text-secondary: #5b6779;
+  --grid: #eef1f5;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
 }
 .dark {
   color-scheme: dark;
-  --surface-1: #0f172a;
-  --text-primary: #efefef;
-  --text-secondary: #9c9c9c;
-  --grid: #334155;
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
-  --series-4: #d28e05;
-  --series-5: #e24d8b;
-  --series-6: #0aac23;
-  --series-7: #9887ef;
-  --series-8: #eb6263;
+  --fundo: 8 13 24;        /* #080D18 */
+  --fundo-2: 16 24 39;     /* #101827 */
+  --superficie: 21 31 48;  /* #151F30 */
+  --elevada: 27 39 59;
+  --borda: 38 52 73;       /* #263449 */
+  --divisor: 28 40 58;
+  --texto: 241 245 249;    /* #F1F5F9 */
+  --suave: 148 163 184;    /* #94A3B8 */
+  --fraco: 100 116 139;
+  --sucesso: 34 197 94;    /* #22C55E */
+  --oportunidade: 245 158 11; /* #F59E0B */
+  --atencao: 239 68 68;    /* #EF4444 */
+  --info: 59 130 246;      /* #3B82F6 */
+  --marca: 245 158 11;
+
+  --surface-1: #151f30;
+  --text-secondary: #94a3b8;
+  --grid: #1c283a;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-fundo text-base text-texto antialiased; font-feature-settings: 'cv11', 'ss01'; }
+  ::selection { @apply bg-info/30; }
+  :focus-visible { @apply outline-none ring-2 ring-info/60 ring-offset-0; }
 }
 
 @layer components {
-  .cartao { @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm; }
-  .botao { @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition; }
-  .botao-primario { @apply botao bg-slate-900 text-white hover:bg-slate-700; }
-  .botao-secundario { @apply botao border border-slate-300 bg-white text-slate-700 hover:bg-slate-100; }
-  .selo { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
-  .campo { @apply rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none; }
+  .painel { @apply rounded-lg border border-borda bg-superficie; }
+  .rotulo { @apply text-2xs font-medium uppercase tracking-[0.06em] text-fraco; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .btn { @apply inline-flex h-10 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 md:h-8; }
+  .btn-primario { @apply btn bg-texto text-fundo hover:bg-texto/90; }
+  .btn-secundario { @apply btn border border-borda bg-fundo2 text-texto hover:bg-elevada; }
+  .btn-fantasma { @apply btn text-suave hover:bg-elevada hover:text-texto; }
+  .btn-sucesso { @apply btn bg-sucesso text-white hover:bg-sucesso/90; }
+  .btn-icone { @apply btn w-10 px-0 text-suave hover:bg-elevada hover:text-texto md:w-8; }
+
+  .campo { @apply h-10 w-full rounded-md border border-borda bg-fundo2 px-3 text-sm text-texto placeholder:text-fraco transition-colors focus:border-info/70 focus:outline-none md:h-9; }
+  .segmentado { @apply inline-flex rounded-md border border-borda bg-fundo2 p-0.5 text-sm; }
+  .segmentado > button { @apply inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[5px] px-2.5 text-suave transition-colors hover:text-texto md:h-7; }
+  .segmentado > button[aria-pressed='true'] { @apply bg-elevada text-texto shadow-sm; }
+
+  .linha { @apply flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-elevada/60 md:py-2.5; }
 }

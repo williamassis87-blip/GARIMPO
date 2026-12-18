@@ -3,22 +3,36 @@ import { X } from 'lucide-react'
 import { useOportunidades } from '../lib/dados'
 import { useSessao } from '../lib/sessao'
 import { supabase } from '../lib/supabase'
-import type { LinhaRelatorio, Origem, Urgencia } from '../lib/tipos'
+import type { Oportunidade, Origem, Urgencia } from '../lib/tipos'
+import { estaAberta } from '../lib/tipos'
 import { diasEntre, mesCurto, numero, percentual, reais, rotuloOrigem, rotuloUrgencia } from '../lib/formato'
 import RoscaDrill, { type Metrica } from '../componentes/graficos/RoscaDrill'
 import LinhaMensal, { type PontoMes } from '../componentes/graficos/LinhaMensal'
 import Barras from '../componentes/graficos/Barras'
 import { mapaDeCores, RAMPA_AZUL, SERIES } from '../componentes/graficos/cores'
+import Cabecalho from '../ui/Cabecalho'
+import FaixaIndicadores from '../ui/FaixaIndicadores'
+import Vazio from '../ui/Vazio'
 
 type Periodo = '30' | '90' | '180' | '365' | 'tudo'
-const rotuloPeriodo: Record<Periodo, string> = { '30': '30 dias', '90': '90 dias', '180': '6 meses', '365': '12 meses', tudo: 'Tudo' }
-
+const rotuloPeriodo: Record<Periodo, string> = { '30': '30d', '90': '90d', '180': '6m', '365': '12m', tudo: 'Tudo' }
 const chaveMes = (d: string | Date) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}` }
 const media = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN)
-const taxa = (ls: LinhaRelatorio[]) => {
-  const fechou = ls.filter((l) => l.status === 'fechou').length
-  const decididas = fechou + ls.filter((l) => l.status === 'perdida').length
-  return decididas ? fechou / decididas : NaN
+const taxa = (ls: Oportunidade[]) => {
+  const f = ls.filter((l) => l.status === 'fechou').length
+  const d = f + ls.filter((l) => l.status === 'perdida').length
+  return d ? f / d : NaN
+}
+
+function Secao({ titulo, descricao, children, className = '' }: { titulo: string; descricao?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`painel p-4 ${className}`}>
+      <h3 className="text-sm font-semibold">{titulo}</h3>
+      {descricao && <p className="mb-3 mt-0.5 text-xs text-suave">{descricao}</p>}
+      {!descricao && <div className="mb-3" />}
+      {children}
+    </section>
+  )
 }
 
 export default function Relatorios() {
@@ -32,7 +46,6 @@ export default function Relatorios() {
   const [metrica, setMetrica] = useState<Metrica>('valor')
   const [custoIA, setCustoIA] = useState<number | null>(null)
 
-  // Janela de datas do período
   const inicio = useMemo(() => {
     if (periodo === 'tudo') return new Date(0)
     const d = new Date(); d.setDate(d.getDate() - Number(periodo)); d.setHours(0, 0, 0, 0); return d
@@ -45,28 +58,23 @@ export default function Relatorios() {
   }, [admin, inicio])
 
   const vendedores = useMemo(() => [...new Set(linhas.map((l) => l.vendedor))].sort(), [linhas])
-
-  // Filtros de dimensão (não temporais)
   const base = useMemo(() => linhas.filter((l) => (!vendedor || l.vendedor === vendedor) && (!origem || l.origem === origem)), [linhas, vendedor, origem])
-
-  // Referência temporal: contagens pela criação; valores pelo fechamento.
   const dentro = (d: string | null) => !!d && new Date(d) >= inicio && (!mes || chaveMes(d) === mes)
-  const criadas = base.filter((l) => dentro(l.criado_em))
-  const fechadas = base.filter((l) => l.status === 'fechou' && dentro(l.fechado_em))
-  const valorFechado = fechadas.reduce((s, l) => s + (l.valor_fechado ?? 0), 0)
-  const ticket = fechadas.length ? valorFechado / fechadas.length : NaN
-  const diasContato = media(criadas.filter((l) => l.contatado_em).map((l) => diasEntre(l.criado_em, l.contatado_em!)))
-  const diasFechar = media(fechadas.map((l) => diasEntre(l.criado_em, l.fechado_em!)))
-  const paradas = base.filter((l) => l.status === 'nova' && diasEntre(l.criado_em, new Date().toISOString()) > 7).length
 
-  // Série mensal
+  // Potencial (o que o Garimpo encontrou) × Realizado (o que virou venda).
+  const identificadas = base.filter((l) => dentro(l.criado_em))
+  const abertas = base.filter((l) => estaAberta(l.status))
+  const potencialAberto = abertas.reduce((s, l) => s + (l.preco_mensal ?? 0), 0)
+  const emNegociacao = abertas.filter((l) => l.status === 'negociacao')
+  const fechadas = base.filter((l) => l.status === 'fechou' && dentro(l.fechado_em))
+  const receita = fechadas.reduce((s, l) => s + (l.valor_fechado ?? 0), 0)
+  const diasFechar = media(fechadas.map((l) => diasEntre(l.criado_em, l.fechado_em!)))
+
   const pontos: PontoMes[] = useMemo(() => {
     const ini = periodo === 'tudo' && base.length ? new Date(Math.min(...base.map((l) => +new Date(l.criado_em)))) : new Date(inicio)
     ini.setDate(1)
     const meses: PontoMes[] = []
-    for (const d = new Date(ini); d <= new Date(); d.setMonth(d.getMonth() + 1)) {
-      meses.push({ mes: chaveMes(d), rotulo: mesCurto(d), valor: 0, criadas: 0, fechadas: 0 })
-    }
+    for (const d = new Date(ini); d <= new Date(); d.setMonth(d.getMonth() + 1)) meses.push({ mes: chaveMes(d), rotulo: mesCurto(d), valor: 0, criadas: 0, fechadas: 0 })
     const idx = Object.fromEntries(meses.map((m, i) => [m.mes, i]))
     for (const l of base) {
       const c = idx[chaveMes(l.criado_em)]
@@ -79,164 +87,161 @@ export default function Relatorios() {
     return meses
   }, [base, inicio, periodo])
 
-  // Funil (coorte criada no recorte)
-  const contatadas = criadas.filter((l) => l.contatado_em || l.status !== 'nova').length
-  const ganhas = criadas.filter((l) => l.status === 'fechou').length
-  const etapas = [
-    { nome: 'Criadas', valor: criadas.length },
-    { nome: 'Contatadas', valor: contatadas },
-    { nome: 'Fechadas', valor: ganhas },
-  ]
+  const porProduto = useMemo(() => {
+    const m = new Map<string, { n: number; fechadas: number }>()
+    for (const l of identificadas) {
+      const x = m.get(l.produto) ?? { n: 0, fechadas: 0 }
+      x.n++; if (l.status === 'fechou') x.fechadas++
+      m.set(l.produto, x)
+    }
+    return [...m.entries()].sort((a, b) => b[1].n - a[1].n)
+  }, [identificadas])
 
-  // Qualidade da IA: conversão por urgência e por origem
+  const contatadas = identificadas.filter((l) => l.contatado_em || l.status !== 'nova').length
+  const ganhas = identificadas.filter((l) => l.status === 'fechou').length
+  const etapas = [{ nome: 'Identificadas', valor: identificadas.length }, { nome: 'Contatadas', valor: contatadas }, { nome: 'Fechadas', valor: ganhas }]
+
   const porUrgencia = (['alta', 'media', 'baixa'] as Urgencia[]).map((u, i) => {
-    const ls = criadas.filter((l) => l.urgencia === u)
+    const ls = identificadas.filter((l) => l.urgencia === u)
     return { nome: rotuloUrgencia[u], valor: taxa(ls) || 0, detalhe: `(${ls.length})`, cor: RAMPA_AZUL[4 - i * 2] }
   })
   const coresOrigem = mapaDeCores(linhas.map((l) => rotuloOrigem[l.origem]))
   const porOrigem = (Object.keys(rotuloOrigem) as Origem[])
-    .map((o) => { const ls = criadas.filter((l) => l.origem === o); return { nome: rotuloOrigem[o], valor: taxa(ls) || 0, detalhe: `(${ls.length})`, cor: coresOrigem[rotuloOrigem[o]] ?? SERIES[0], n: ls.length } })
+    .map((o) => { const ls = identificadas.filter((l) => l.origem === o); return { nome: rotuloOrigem[o], valor: taxa(ls) || 0, detalhe: `(${ls.length})`, cor: coresOrigem[rotuloOrigem[o]] ?? SERIES[0], n: ls.length } })
     .filter((b) => b.n > 0)
   const alertaIA = porUrgencia[0].valor > 0 && porUrgencia[0].valor <= porUrgencia[2].valor
 
-  // Ranking de vendedores
   const ranking = vendedores.map((v) => {
     const ls = base.filter((l) => l.vendedor === v)
     const fs = ls.filter((l) => l.status === 'fechou' && dentro(l.fechado_em))
     return {
-      vendedor: v,
-      fechado: fs.reduce((s, l) => s + (l.valor_fechado ?? 0), 0),
-      vendas: fs.length,
+      vendedor: v, fechado: fs.reduce((s, l) => s + (l.valor_fechado ?? 0), 0), vendas: fs.length,
       conversao: taxa(ls.filter((l) => dentro(l.criado_em))),
-      abertas: ls.filter((l) => l.status === 'nova' || l.status === 'contatado').length,
+      abertas: ls.filter((l) => estaAberta(l.status)).length,
       paradas: ls.filter((l) => l.status === 'nova' && diasEntre(l.criado_em, new Date().toISOString()) > 7).length,
     }
   }).sort((a, b) => b.fechado - a.fechado)
 
-  const linhasRosca = metrica === 'valor' ? fechadas : criadas
-
-  const kpis = [
-    { rotulo: 'R$ fechado', valor: reais(valorFechado), sub: `${fechadas.length} vendas` },
-    { rotulo: 'Conversão', valor: percentual(taxa(criadas)), sub: 'fechadas ÷ decididas' },
-    { rotulo: 'Ticket médio', valor: Number.isFinite(ticket) ? reais(ticket) : '—', sub: 'por venda' },
-    { rotulo: 'Até o 1º contato', valor: Number.isFinite(diasContato) ? `${numero(diasContato)} d` : '—', sub: 'média' },
-    { rotulo: 'Até fechar', valor: Number.isFinite(diasFechar) ? `${numero(diasFechar)} d` : '—', sub: 'média' },
-    admin
-      ? { rotulo: 'Custo de IA', valor: custoIA !== null ? `US$ ${custoIA.toFixed(2)}` : '—', sub: 'no período (estimado)' }
-      : { rotulo: 'Paradas > 7 dias', valor: String(paradas), sub: 'sem contato' },
-  ]
-
-  if (carregando) return <p className="text-slate-500">Carregando…</p>
-  if (erro) return <p className="text-red-600">Erro ao carregar: {erro}</p>
+  if (carregando) return <div className="space-y-4">{[1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-lg bg-superficie" />)}</div>
+  if (erro) return <Vazio titulo="Não foi possível carregar os relatórios" texto={erro} />
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Relatórios</h1>
-          <p className="text-sm text-slate-500">Conversão e resultado das oportunidades do Garimpo.</p>
-        </div>
-      </div>
+    <>
+      <Cabecalho titulo="Relatórios" descricao="O que o Garimpo encontrou e o que virou venda." />
 
-      {/* Filtros: uma linha acima de todos os gráficos */}
-      <div className="sticky top-12 z-[5] -mx-4 flex flex-wrap items-center gap-2 bg-slate-50/95 px-4 py-2 backdrop-blur md:top-0">
-        <div className="flex rounded-lg border border-slate-300 bg-white p-0.5 text-sm">
+      <div className="sticky top-14 z-10 -mx-4 mb-5 flex flex-wrap items-center gap-2 border-b border-divisor bg-fundo/90 px-4 py-2.5 backdrop-blur md:top-0 md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none">
+        <div className="segmentado">
           {(Object.keys(rotuloPeriodo) as Periodo[]).map((p) => (
-            <button key={p} onClick={() => { setPeriodo(p); setMes(null) }}
-              className={`rounded-md px-2.5 py-1 ${periodo === p ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{rotuloPeriodo[p]}</button>
+            <button key={p} aria-pressed={periodo === p} onClick={() => { setPeriodo(p); setMes(null) }}>{rotuloPeriodo[p]}</button>
           ))}
         </div>
         {admin && (
-          <select className="campo" value={vendedor} onChange={(e) => setVendedor(e.target.value)}>
+          <select className="campo w-auto" value={vendedor} onChange={(e) => setVendedor(e.target.value)} aria-label="Vendedor">
             <option value="">Todos os vendedores</option>
             {vendedores.map((v) => <option key={v}>{v}</option>)}
           </select>
         )}
-        <select className="campo" value={origem} onChange={(e) => setOrigem(e.target.value as Origem | '')}>
+        <select className="campo w-auto" value={origem} onChange={(e) => setOrigem(e.target.value as Origem | '')} aria-label="Origem">
           <option value="">Todas as origens</option>
           {(Object.keys(rotuloOrigem) as Origem[]).map((o) => <option key={o} value={o}>{rotuloOrigem[o]}</option>)}
         </select>
         {mes && (
-          <button onClick={() => setMes(null)} className="selo gap-1 bg-slate-900 py-1 text-white">
-            Mês: {pontos.find((p) => p.mes === mes)?.rotulo} <X size={12} />
+          <button onClick={() => setMes(null)} className="inline-flex h-8 items-center gap-1 rounded-md bg-elevada px-2.5 text-sm">
+            {pontos.find((p) => p.mes === mes)?.rotulo} <X size={13} className="text-fraco" />
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {kpis.map((k) => (
-          <div key={k.rotulo} className="cartao">
-            <div className="text-xs font-medium text-slate-500">{k.rotulo}</div>
-            <div className="mt-1 text-xl font-semibold tabular-nums">{k.valor}</div>
-            <div className="text-[11px] text-slate-500">{k.sub}</div>
-          </div>
-        ))}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div>
+          <div className="mb-2 flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-oportunidade" /><span className="rotulo">Potencial</span></div>
+          <FaixaIndicadores itens={[
+            { rotulo: 'Identificadas', valor: identificadas.length, detalhe: 'no período' },
+            { rotulo: 'Valor potencial aberto', valor: <>{reais(potencialAberto)}<span className="text-sm font-normal text-fraco">/mês</span></>, detalhe: `${abertas.length} abertas`, tom: 'oportunidade' },
+            { rotulo: 'Em negociação', valor: emNegociacao.length, detalhe: `${reais(emNegociacao.reduce((s, l) => s + (l.preco_mensal ?? 0), 0))}/mês` },
+          ]} />
+        </div>
+        <div>
+          <div className="mb-2 flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-sucesso" /><span className="rotulo">Realizado</span></div>
+          <FaixaIndicadores itens={[
+            { rotulo: 'Receita fechada', valor: reais(receita), detalhe: `${fechadas.length} vendas`, tom: 'sucesso' },
+            { rotulo: 'Conversão', valor: percentual(taxa(identificadas)), detalhe: 'fechadas ÷ decididas' },
+            { rotulo: 'Ticket médio', valor: fechadas.length ? reais(receita / fechadas.length) : '—', detalhe: Number.isFinite(diasFechar) ? `${numero(diasFechar)} dias até fechar` : '' },
+          ]} />
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <LinhaMensal titulo="R$ fechado por mês" subtitulo="Métrica principal · pela data do fechamento"
-          pontos={pontos} series={[{ chave: 'valor', nome: 'R$ fechado', cor: SERIES[0] }]}
-          formatar={reais} mesAtivo={mes} aoClicarMes={setMes} />
-        <LinhaMensal titulo="Criadas × fechadas" subtitulo="Oportunidades por mês"
-          pontos={pontos} series={[{ chave: 'criadas', nome: 'Criadas', cor: SERIES[0] }, { chave: 'fechadas', nome: 'Fechadas', cor: SERIES[1] }]}
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <LinhaMensal titulo="Receita fechada por mês" subtitulo="Realizado · pela data do fechamento · clique num mês para filtrar"
+          pontos={pontos} series={[{ chave: 'valor', nome: 'Receita', cor: SERIES[2] }]} formatar={reais} mesAtivo={mes} aoClicarMes={setMes} />
+        <LinhaMensal titulo="Identificadas × fechadas" subtitulo="Oportunidades por mês"
+          pontos={pontos} series={[{ chave: 'criadas', nome: 'Identificadas', cor: SERIES[0] }, { chave: 'fechadas', nome: 'Fechadas', cor: SERIES[1] }]}
           formatar={(v) => String(Math.round(v))} mesAtivo={mes} aoClicarMes={setMes} />
       </div>
 
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Detalhamento</h2>
-        <div className="flex rounded-lg border border-slate-300 bg-white p-0.5 text-sm">
-          <button onClick={() => setMetrica('valor')} className={`rounded-md px-2.5 py-1 ${metrica === 'valor' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>R$ fechado</button>
-          <button onClick={() => setMetrica('quantidade')} className={`rounded-md px-2.5 py-1 ${metrica === 'quantidade' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>Oportunidades</button>
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Secao titulo="Oportunidades por produto" descricao="Identificadas no período e quantas viraram venda." className="lg:col-span-2">
+          {porProduto.length === 0 ? <p className="text-sm text-fraco">Sem dados no período.</p> : (
+            <Barras barras={porProduto.map(([nome, x]) => ({ nome, valor: x.n, detalhe: `${x.fechadas} fechada(s)`, cor: SERIES[0] }))} formatar={(v) => String(v)} />
+          )}
+        </Secao>
+        <Secao titulo="Funil" descricao="Das identificadas no período.">
+          <Barras barras={etapas.map((e, i) => ({
+            nome: e.nome, valor: e.valor, cor: RAMPA_AZUL[i * 2],
+            detalhe: i > 0 && etapas[i - 1].valor ? `(${percentual(e.valor / etapas[i - 1].valor)})` : undefined,
+          }))} formatar={(v) => String(v)} />
+        </Secao>
+      </div>
+
+      <div className="mb-3 mt-8 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15px] font-semibold">Detalhamento</h2>
+        <div className="segmentado">
+          <button aria-pressed={metrica === 'valor'} onClick={() => setMetrica('valor')}>Receita</button>
+          <button aria-pressed={metrica === 'quantidade'} onClick={() => setMetrica('quantidade')}>Oportunidades</button>
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <RoscaDrill key={`o-${metrica}`} titulo="De onde vem" linhas={linhasRosca} todas={linhas} metrica={metrica}
+        <RoscaDrill key={`o-${metrica}`} titulo="De onde vem" linhas={metrica === 'valor' ? fechadas : identificadas} todas={linhas} metrica={metrica}
           caminho={['origem', 'produto', admin ? 'vendedor' : 'cliente', 'cliente']} />
-        <RoscaDrill key={`p-${metrica}`} titulo="O que vende" linhas={linhasRosca} todas={linhas} metrica={metrica}
+        <RoscaDrill key={`p-${metrica}`} titulo="O que vende" linhas={metrica === 'valor' ? fechadas : identificadas} todas={linhas} metrica={metrica}
           caminho={['produto', 'segmento', 'cliente']} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="cartao">
-          <h3 className="mb-3 font-semibold">Funil de conversão</h3>
-          <Barras barras={etapas.map((e, i) => ({
-            nome: e.nome, valor: e.valor, cor: RAMPA_AZUL[i * 2],
-            detalhe: i > 0 && etapas[i - 1].valor ? `(${percentual(e.valor / etapas[i - 1].valor)} da etapa anterior)` : undefined,
-          }))} formatar={(v) => String(v)} />
-        </div>
-        <div className="cartao">
-          <h3 className="font-semibold">Qualidade da IA</h3>
-          <p className="mb-3 text-xs text-slate-500">Conversão por urgência. "Alta" precisa converter mais que "baixa".</p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Secao titulo="Qualidade da recomendação" descricao='Conversão por prioridade. "Alta" precisa converter mais que "baixa".'>
           <Barras barras={porUrgencia} maximo={1} />
-          {alertaIA && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">⚠️ Urgência alta não converte mais que baixa: revisar as regras de priorização.</p>}
-        </div>
-        <div className="cartao">
-          <h3 className="font-semibold">Conversão por origem</h3>
-          <p className="mb-3 text-xs text-slate-500">Qual fonte gera venda de verdade.</p>
-          <Barras barras={porOrigem} maximo={1} />
-        </div>
+          {alertaIA && <p className="mt-3 border-l-2 border-oportunidade pl-3 text-xs text-suave">Prioridade alta não está convertendo mais que baixa. Revise as regras de priorização.</p>}
+        </Secao>
+        <Secao titulo="Conversão por origem" descricao="Qual fonte gera venda de verdade.">
+          {porOrigem.length ? <Barras barras={porOrigem} maximo={1} /> : <p className="text-sm text-fraco">Sem dados no período.</p>}
+        </Secao>
       </div>
 
-      <div className="cartao overflow-x-auto p-0">
-        <h3 className="p-4 pb-2 font-semibold">{admin ? 'Ranking de vendedores' : 'Meu desempenho'}</h3>
-        <table className="w-full text-sm">
-          <thead className="border-y border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500">
-            <tr><th className="p-3">Vendedor</th><th className="p-3 text-right">R$ fechado</th><th className="p-3 text-right">Vendas</th><th className="p-3 text-right">Conversão</th><th className="p-3 text-right">Abertas</th><th className="p-3 text-right">Paradas &gt; 7d</th></tr>
-          </thead>
-          <tbody>
-            {ranking.map((r) => (
-              <tr key={r.vendedor} className="border-b border-slate-100">
-                <td className="p-3 font-medium">{r.vendedor}</td>
-                <td className="p-3 text-right tabular-nums">{reais(r.fechado)}</td>
-                <td className="p-3 text-right tabular-nums">{r.vendas}</td>
-                <td className="p-3 text-right tabular-nums">{percentual(r.conversao)}</td>
-                <td className="p-3 text-right tabular-nums">{r.abertas}</td>
-                <td className={`p-3 text-right tabular-nums ${r.paradas ? 'font-medium text-red-600' : ''}`}>{r.paradas}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <section className="painel mt-4 overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3">
+          <h3 className="text-sm font-semibold">{admin ? 'Desempenho por vendedor' : 'Meu desempenho'}</h3>
+          {admin && custoIA !== null && <span className="text-2xs text-fraco">Custo de IA no período: US$ {custoIA.toFixed(2)}</span>}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="border-y border-divisor text-left text-2xs uppercase tracking-[0.06em] text-fraco">
+              <tr><th className="px-4 py-2 font-medium">Vendedor</th><th className="px-4 py-2 text-right font-medium">Receita</th><th className="px-4 py-2 text-right font-medium">Vendas</th><th className="px-4 py-2 text-right font-medium">Conversão</th><th className="px-4 py-2 text-right font-medium">Abertas</th><th className="px-4 py-2 text-right font-medium">Paradas &gt; 7d</th></tr>
+            </thead>
+            <tbody className="divide-y divide-divisor">
+              {ranking.map((r) => (
+                <tr key={r.vendedor}>
+                  <td className="px-4 py-2.5">{r.vendedor}</td>
+                  <td className="num px-4 py-2.5 text-right">{reais(r.fechado)}</td>
+                  <td className="num px-4 py-2.5 text-right text-suave">{r.vendas}</td>
+                  <td className="num px-4 py-2.5 text-right text-suave">{percentual(r.conversao)}</td>
+                  <td className="num px-4 py-2.5 text-right text-suave">{r.abertas}</td>
+                  <td className={`num px-4 py-2.5 text-right ${r.paradas ? 'text-atencao' : 'text-fraco'}`}>{r.paradas}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
   )
 }

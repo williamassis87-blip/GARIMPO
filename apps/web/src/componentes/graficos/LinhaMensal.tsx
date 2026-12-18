@@ -24,14 +24,14 @@ export default function LinhaMensal({ titulo, subtitulo, pontos, series, formata
     if (p) aoClicarMes(mesAtivo === p.mes ? null : p.mes)
   }
   return (
-    <div className="cartao">
+    <div className="painel p-4">
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
-          <h3 className="font-semibold">{titulo}</h3>
-          {subtitulo && <p className="text-xs text-slate-500">{subtitulo}</p>}
+          <h3 className="text-sm font-semibold">{titulo}</h3>
+          {subtitulo && <p className="text-xs text-suave">{subtitulo}</p>}
         </div>
         {series.length > 1 && (
-          <ul className="flex gap-3 text-xs text-slate-600">
+          <ul className="flex gap-3 text-xs text-suave">
             {series.map((s) => (
               <li key={s.chave} className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded" style={{ background: s.cor }} />{s.nome}</li>
             ))}
@@ -49,16 +49,16 @@ export default function LinhaMensal({ titulo, subtitulo, pontos, series, formata
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null
                 return (
-                  <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow">
+                  <div className="rounded-lg border border-borda bg-elevada px-3 py-2 text-xs shadow">
                     <div className="mb-1 font-medium">{label}</div>
                     {payload.map((p) => (
                       <div key={String(p.dataKey)} className="flex items-center gap-1.5">
                         <span className="h-0.5 w-3 rounded" style={{ background: p.color }} />
-                        <span className="text-slate-600">{p.name}:</span>
+                        <span className="text-suave">{p.name}:</span>
                         <span className="tabular-nums">{formatar(Number(p.value))}</span>
                       </div>
                     ))}
-                    <div className="mt-1 text-slate-500">Clique para filtrar este mês</div>
+                    <div className="mt-1 text-suave">Clique para filtrar este mês</div>
                   </div>
                 )
               }}

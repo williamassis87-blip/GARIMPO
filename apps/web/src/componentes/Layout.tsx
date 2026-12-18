@@ -1,64 +1,57 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, Briefcase, LogOut, Phone, Settings, Target } from 'lucide-react'
+import { NavLink, Outlet } from 'react-router-dom'
+import { BarChart3, Briefcase, Home, Settings, Target, User } from 'lucide-react'
 import { useSessao } from '../lib/sessao'
-import { SeletorTema } from '../lib/tema'
-
-const itens = [
-  { para: '/', rotulo: 'Hoje', icone: Phone },
-  { para: '/carteira', rotulo: 'Carteira', icone: Briefcase },
-  { para: '/oportunidades', rotulo: 'Oportunidades', icone: Target },
-  { para: '/relatorios', rotulo: 'Relatórios', icone: BarChart3 },
-]
+import Logo from '../ui/Logo'
+import MenuPerfil from '../ui/MenuPerfil'
 
 export default function Layout() {
-  const { perfil, revendaNome, sair } = useSessao()
-  const menu = perfil?.papel === 'admin'
-    ? [...itens, { para: '/configuracao', rotulo: 'Configuração', icone: Settings }]
-    : itens
+  const { perfil, revendaNome } = useSessao()
+  const admin = perfil?.papel === 'admin'
+  const menu = [
+    { para: '/', rotulo: 'Hoje', icone: Home },
+    { para: '/carteira', rotulo: 'Carteira', icone: Briefcase },
+    { para: '/oportunidades', rotulo: 'Oportunidades', icone: Target },
+    { para: '/relatorios', rotulo: 'Relatórios', icone: BarChart3 },
+    admin ? { para: '/configuracao', rotulo: 'Configurações', icone: Settings } : { para: '/conta', rotulo: 'Conta', icone: User },
+  ]
 
   return (
-    <div className="min-h-screen pb-20 md:pb-0 md:pl-56">
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col border-r border-slate-200 bg-white p-4 md:flex">
-        <div className="mb-6">
-          <div className="text-lg font-bold tracking-tight">⛏️ Garimpo</div>
-          <div className="truncate text-xs text-slate-500">{revendaNome}</div>
-        </div>
-        <nav className="flex flex-1 flex-col gap-1">
+    <div className="min-h-screen md:pl-60">
+      {/* Sidebar (desktop) */}
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-divisor bg-fundo2 md:flex">
+        <div className="px-4 pb-5 pt-5"><Logo subtitulo={revendaNome} /></div>
+        <nav className="flex flex-1 flex-col gap-0.5 px-2" aria-label="Navegação lateral">
           {menu.map(({ para, rotulo, icone: Icone }) => (
             <NavLink key={para} to={para} end={para === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
-              <Icone size={16} /> {rotulo}
+              className={({ isActive }) => `flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                isActive ? 'bg-elevada font-medium text-texto' : 'text-suave hover:bg-elevada/60 hover:text-texto'}`}>
+              {({ isActive }) => <><Icone size={16} className={isActive ? 'text-texto' : 'text-fraco'} /> {rotulo}</>}
             </NavLink>
           ))}
         </nav>
-        <div className="mb-3"><SeletorTema /></div>
-        <div className="border-t border-slate-200 pt-3 text-xs text-slate-500">
-          <Link to="/conta" className="block truncate font-medium text-slate-700 hover:underline" title="Minha conta">{perfil?.nome ?? perfil?.email}</Link>
-          <div className="mb-2">{perfil?.papel === 'admin' ? 'Administrador' : 'Vendedor'}</div>
-          <button onClick={sair} className="flex items-center gap-1 hover:text-slate-900"><LogOut size={14} /> Sair</button>
-        </div>
+        <div className="border-t border-divisor p-2"><MenuPerfil /></div>
       </aside>
 
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-        <Link to="/conta" className="font-bold">⛏️ Garimpo</Link>
-        <div className="flex items-center gap-4">
-          <SeletorTema compacto />
-          <button onClick={sair} aria-label="Sair" className="text-slate-500"><LogOut size={18} /></button>
-        </div>
+      {/* Barra superior (celular) */}
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-divisor bg-fundo/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+        <Logo />
+        <MenuPerfil compacto />
       </header>
 
-      <main className="mx-auto max-w-6xl p-4 md:p-8">
+      <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white md:hidden">
+      {/* Navegação inferior (celular) */}
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-divisor bg-fundo2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Navegação inferior">
         {menu.map(({ para, rotulo, icone: Icone }) => (
           <NavLink key={para} to={para} end={para === '/'}
-            className={({ isActive }) =>
-              `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${isActive ? 'text-slate-900' : 'text-slate-400'}`}>
-            <Icone size={18} /> {rotulo}
+            className={({ isActive }) => `relative flex h-16 flex-col items-center justify-center gap-1 text-[10px] transition-colors ${isActive ? 'text-texto' : 'text-fraco'}`}>
+            {({ isActive }) => <>
+              {isActive && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-marca" />}
+              <Icone size={20} strokeWidth={isActive ? 2.2 : 1.8} />
+              <span className={isActive ? 'font-medium' : ''}>{rotulo}</span>
+            </>}
           </NavLink>
         ))}
       </nav>

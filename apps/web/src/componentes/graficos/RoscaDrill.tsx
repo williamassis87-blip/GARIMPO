@@ -62,23 +62,23 @@ export default function RoscaDrill({ titulo, linhas, todas, caminho, metrica }: 
   const descer = (f: Fatia) => { if (f.drill) setFiltros([...filtros, f.nome]) }
 
   return (
-    <div className="cartao">
+    <div className="painel p-4">
       <div className="mb-1 flex items-center justify-between">
-        <h3 className="font-semibold">{titulo}</h3>
-        <span className="text-xs text-slate-500">por {rotuloDim[dim].toLowerCase()}</span>
+        <h3 className="text-sm font-semibold">{titulo}</h3>
+        <span className="text-xs text-suave">por {rotuloDim[dim].toLowerCase()}</span>
       </div>
       <nav className="mb-2 flex flex-wrap items-center gap-1 text-xs" aria-label="Nível do detalhamento">
-        <button className={`rounded px-1.5 py-0.5 ${nivel === 0 ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`} onClick={() => setFiltros([])}>Tudo</button>
+        <button className={`rounded px-1.5 py-0.5 ${nivel === 0 ? 'bg-elevada text-texto' : 'text-suave hover:bg-elevada'}`} onClick={() => setFiltros([])}>Tudo</button>
         {filtros.map((f, i) => (
           <span key={i} className="flex items-center gap-1">
-            <ChevronRight size={12} className="text-slate-400" />
-            <button className={`rounded px-1.5 py-0.5 ${i === nivel - 1 ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`} onClick={() => setFiltros(filtros.slice(0, i + 1))}>{f}</button>
+            <ChevronRight size={12} className="text-fraco" />
+            <button className={`rounded px-1.5 py-0.5 ${i === nivel - 1 ? 'bg-elevada text-texto' : 'text-suave hover:bg-elevada'}`} onClick={() => setFiltros(filtros.slice(0, i + 1))}>{f}</button>
           </span>
         ))}
       </nav>
 
       {total === 0 ? (
-        <p className="py-16 text-center text-sm text-slate-500">Sem dados neste recorte.</p>
+        <p className="py-16 text-center text-sm text-suave">Sem dados neste recorte.</p>
       ) : (
         <div className="grid items-center gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
           <div className="relative mx-auto h-48 w-48 sm:h-44 sm:w-44">
@@ -94,10 +94,10 @@ export default function RoscaDrill({ titulo, linhas, todas, caminho, metrica }: 
                   if (!active || !payload?.length) return null
                   const f = payload[0].payload as Fatia
                   return (
-                    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow">
+                    <div className="rounded-lg border border-borda bg-elevada px-3 py-2 text-xs shadow">
                       <div className="flex items-center gap-1.5 font-medium"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: f.cor }} />{f.nome}</div>
                       <div className="tabular-nums">{fmt(f.valor)} · {percentual(f.valor / total)}</div>
-                      {f.drill && <div className="text-slate-500">Clique para detalhar</div>}
+                      {f.drill && <div className="text-suave">Clique para detalhar</div>}
                     </div>
                   )
                 }} />
@@ -106,7 +106,7 @@ export default function RoscaDrill({ titulo, linhas, todas, caminho, metrica }: 
             <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
               <div>
                 <div className="text-lg font-semibold tabular-nums">{metrica === 'valor' ? reais(total) : total}</div>
-                <div className="text-[11px] text-slate-500">{metrica === 'valor' ? 'fechado' : 'oportunidades'}</div>
+                <div className="text-[11px] text-suave">{metrica === 'valor' ? 'fechado' : 'oportunidades'}</div>
               </div>
             </div>
           </div>
@@ -114,12 +114,12 @@ export default function RoscaDrill({ titulo, linhas, todas, caminho, metrica }: 
             {fatias.map((f) => (
               <li key={f.nome}>
                 <button disabled={!f.drill} onClick={() => descer(f)}
-                  className={`flex w-full items-center gap-2 rounded px-1.5 py-1 text-left ${f.drill ? 'hover:bg-slate-100' : 'cursor-default'}`}>
+                  className={`flex w-full items-center gap-2 rounded px-1.5 py-1 text-left ${f.drill ? 'hover:bg-elevada' : 'cursor-default'}`}>
                   <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: f.cor }} />
                   <span className="min-w-0 flex-1 truncate" title={f.nome}>{f.nome}</span>
-                  <span className="tabular-nums text-slate-600">{metrica === 'valor' ? reais(f.valor) : f.valor}</span>
-                  <span className="w-10 text-right tabular-nums text-xs text-slate-500">{percentual(f.valor / total)}</span>
-                  {f.drill && <ChevronRight size={14} className="text-slate-400" />}
+                  <span className="tabular-nums text-suave">{metrica === 'valor' ? reais(f.valor) : f.valor}</span>
+                  <span className="w-10 text-right tabular-nums text-xs text-suave">{percentual(f.valor / total)}</span>
+                  {f.drill && <ChevronRight size={14} className="text-fraco" />}
                 </button>
               </li>
             ))}

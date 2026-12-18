@@ -129,6 +129,18 @@ Pendente da fase 1: **primeiro diagnóstico real (bloqueado pela chave)**, rotin
 
 **Antes de entrar dado real:** apagar a Revenda Demonstração e os 3 usuários de demonstração.
 
+## 5.2 Redesign (18/12)
+
+Interface reformulada (tema escuro padrão com a paleta do Garimpo + claro equivalente; Inter; sem emojis):
+lista comercial em linhas, painel lateral com "por que estamos indicando", evidência, preço de tabela,
+mensagem sugerida, ações e histórico; Carteira com contratados × não possui e última interação; Ficha com
+histórico de interações; Relatórios separando Potencial × Realizado.
+Banco (só aditivo, migrações 8 e 9): status `negociacao`, coluna `motivo_perda`, `atualizar_oportunidade(..., p_motivo)`.
+Testado em navegador (desktop e celular): fluxo nova → em contato → em negociação → fechada e perda com motivo,
+gravados com histórico; sem rolagem horizontal; alvos de toque de 44px; sem erros no console.
+Limites honestos: motivos como "uso limitado" ou "upgrade" não aparecem porque não há dado de uso;
+valor potencial é preço de tabela do portfólio, não valor negociado.
+
 ## 6. Novos pedidos (18/12)
 
 ### 6.1 Aba Relatórios (gráficos com drill-down)

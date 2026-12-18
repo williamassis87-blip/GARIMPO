@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MessageSquarePlus } from 'lucide-react'
+import { MessageSquarePlus, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { lerConversa } from '../lib/conversa'
 
@@ -7,7 +7,7 @@ import { lerConversa } from '../lib/conversa'
 export default function ColarConversa({ clienteId, revendaId, aoSalvar }: { clienteId: string; revendaId: string; aoSalvar: () => void }) {
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('')
-  const [msg, setMsg] = useState<string | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
   const mensagens = lerConversa(texto)
 
   const salvar = async () => {
@@ -15,29 +15,31 @@ export default function ColarConversa({ clienteId, revendaId, aoSalvar }: { clie
       revenda_id: revendaId, cliente_id: clienteId, origem: 'manual',
       id_externo: `MANUAL-${Date.now()}`, encerrado_em: new Date().toISOString(), mensagens,
     })
-    if (error) { setMsg(error.message); return }
-    setMsg('Conversa salva. Ela entra no próximo diagnóstico.')
+    if (error) { setErro(error.message); return }
     setTexto(''); setAberto(false); aoSalvar()
   }
 
-  if (!aberto) {
-    return (
-      <div>
-        <button className="botao-secundario" onClick={() => { setAberto(true); setMsg(null) }}><MessageSquarePlus size={14} /> Colar conversa de suporte</button>
-        {msg && <p className="mt-2 text-xs text-green-700">{msg}</p>}
-      </div>
-    )
-  }
   return (
-    <div className="space-y-2">
-      <textarea className="campo h-36 w-full font-mono text-xs" value={texto} onChange={(e) => setTexto(e.target.value)}
-        placeholder={'Cliente: Tem como chamar o cliente pelo número do pedido?\nTécnico: Hoje o sistema de vocês não tem essa função.'} />
-      <p className="text-xs text-slate-500">Comece cada fala com "Cliente:" ou "Técnico:". {mensagens.length} mensagem(ns) reconhecida(s).</p>
-      <div className="flex gap-2">
-        <button className="botao-primario" disabled={!mensagens.length} onClick={salvar}>Salvar conversa</button>
-        <button className="botao-secundario" onClick={() => setAberto(false)}>Cancelar</button>
-      </div>
-      {msg && <p className="text-xs text-red-600">{msg}</p>}
-    </div>
+    <>
+      <button className="btn-fantasma -mr-2 h-7 px-2 text-xs" onClick={() => { setAberto(true); setErro(null) }}><MessageSquarePlus size={13} /> Registrar conversa</button>
+      {aberto && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 md:items-center" role="dialog" aria-modal="true" aria-label="Registrar conversa de suporte">
+          <div className="w-full animate-entrarBaixo rounded-t-xl border border-borda bg-fundo2 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:max-w-lg md:rounded-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-semibold">Registrar conversa de suporte</h3>
+              <button className="btn-icone -mr-2" onClick={() => setAberto(false)} aria-label="Fechar"><X size={16} /></button>
+            </div>
+            <textarea className="campo h-40 py-2 font-mono text-xs" value={texto} onChange={(e) => setTexto(e.target.value)} autoFocus
+              placeholder={'Cliente: Tem como chamar o cliente pelo número do pedido?\nTécnico: Hoje o sistema de vocês não tem essa função.'} />
+            <p className="mt-2 text-xs text-fraco">Comece cada fala com "Cliente:" ou "Técnico:". {mensagens.length} mensagem(ns) reconhecida(s). Entra no próximo diagnóstico.</p>
+            {erro && <p className="mt-2 text-sm text-atencao">{erro}</p>}
+            <div className="mt-4 flex justify-end gap-2">
+              <button className="btn-secundario" onClick={() => setAberto(false)}>Cancelar</button>
+              <button className="btn-primario" disabled={!mensagens.length} onClick={salvar}>Salvar conversa</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

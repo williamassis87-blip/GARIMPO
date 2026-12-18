@@ -2,18 +2,20 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#080D18" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Garimpo</title>
     <script>
       // Aplica o tema antes de pintar a página (evita piscar branco no modo escuro).
       (function () {
-        var t = localStorage.getItem('garimpo-tema') || 'sistema'
+        var t = localStorage.getItem('garimpo-tema') || 'escuro'
         if (t === 'escuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches))
           document.documentElement.classList.add('dark')
       })()
     </script>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

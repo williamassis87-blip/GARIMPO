@@ -1,70 +1,100 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Copy } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { RefreshCw } from 'lucide-react'
 import { useOportunidades } from '../lib/dados'
-import type { Ligacao } from '../lib/tipos'
-import { corStatus, corUrgencia, rotuloOrigem, rotuloStatus, rotuloUrgencia } from '../lib/formato'
-import Indicadores from '../componentes/Indicadores'
-import AcoesStatus from '../componentes/AcoesStatus'
+import { useSessao } from '../lib/sessao'
+import { supabase } from '../lib/supabase'
+import { estaAberta } from '../lib/tipos'
+import { percentual, reais, relativo } from '../lib/formato'
+import Cabecalho from '../ui/Cabecalho'
+import FaixaIndicadores from '../ui/FaixaIndicadores'
+import ListaOportunidades from '../ui/ListaOportunidades'
+import PainelOportunidade from '../ui/PainelOportunidade'
+import Vazio, { Carregando } from '../ui/Vazio'
+
+const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
+const PESO = { alta: 0, media: 1, baixa: 2 } as const
 
 export default function Hoje() {
-  const { linhas, recarregar } = useOportunidades()
-  const [ligacoes, setLigacoes] = useState<Ligacao[]>([])
-  const [carregando, setCarregando] = useState(true)
-  const [copiado, setCopiado] = useState<string | null>(null)
+  const { perfil } = useSessao()
+  const { linhas, carregando, recarregar, atualizadoEm } = useOportunidades()
+  const [abertaId, setAbertaId] = useState<string | null>(null)
+  const [filtro, setFiltro] = useState<'todas' | 'alta'>('todas')
+  const [ultimoDiagnostico, setUltimoDiagnostico] = useState<string | null | undefined>(undefined)
+  const [girando, setGirando] = useState(false)
 
-  const carregar = useCallback(async () => {
-    const { data } = await supabase.rpc('ligacoes_de_hoje')
-    setLigacoes((data ?? []) as Ligacao[])
-    setCarregando(false)
+  useEffect(() => {
+    supabase.from('diagnosticos').select('gerado_em').order('gerado_em', { ascending: false }).limit(1)
+      .then(({ data }) => setUltimoDiagnostico(data?.[0]?.gerado_em ?? null))
   }, [])
-  useEffect(() => { carregar() }, [carregar])
 
-  const copiar = async (l: Ligacao) => {
-    await navigator.clipboard.writeText(`${l.cliente_nome} — ${l.produto}\n${l.mensagem_vendedor}\nMotivo: ${l.motivo}\nEvidência: ${l.evidencia}`)
-    setCopiado(l.oportunidade_id)
-    setTimeout(() => setCopiado(null), 1500)
-  }
+  const abertas = useMemo(() => linhas.filter((l) => estaAberta(l.status))
+    .sort((a, b) => PESO[a.urgencia] - PESO[b.urgencia] || +new Date(a.criado_em) - +new Date(b.criado_em)), [linhas])
+  const lista = filtro === 'alta' ? abertas.filter((o) => o.urgencia === 'alta') : abertas
+
+  const inicioMes = new Date(); inicioMes.setDate(1); inicioMes.setHours(0, 0, 0, 0)
+  const noventa = Date.now() - 90 * 86_400_000
+  const potencial = abertas.reduce((s, o) => s + (o.preco_mensal ?? 0), 0)
+  const fechadasMes = linhas.filter((o) => o.status === 'fechou' && o.fechado_em && new Date(o.fechado_em) >= inicioMes)
+  const recentes = linhas.filter((o) => +new Date(o.criado_em) >= noventa)
+  const ganhas = recentes.filter((o) => o.status === 'fechou').length
+  const decididas = ganhas + recentes.filter((o) => o.status === 'perdida').length
+
+  const atualizar = async () => { setGirando(true); await recarregar(); setGirando(false) }
+  const aberta = linhas.find((o) => o.id === abertaId)
+  const primeiroNome = (perfil?.nome ?? '').replace(/\(.*?\)/g, '').trim().split(' ')[0]
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Hoje</h1>
-        <p className="text-sm text-slate-500">Quem ligar, urgentes primeiro.</p>
-      </div>
-      <Indicadores linhas={linhas} />
-      {carregando ? (
-        <p className="text-slate-500">Carregando…</p>
-      ) : ligacoes.length === 0 ? (
-        <div className="cartao text-center text-slate-500">Nenhuma ligação pendente. 🎉</div>
-      ) : (
-        <ul className="space-y-3">
-          {ligacoes.map((l) => (
-            <li key={l.oportunidade_id} className="cartao">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <Link to={`/carteira/${l.cliente_id}`} className="font-semibold hover:underline">{l.cliente_nome}</Link>
-                  <div className="text-sm text-slate-600">Oferecer <strong>{l.produto}</strong></div>
-                </div>
-                <div className="flex gap-1.5">
-                  <span className={`selo ${corUrgencia[l.urgencia]}`}>{rotuloUrgencia[l.urgencia]}</span>
-                  <span className={`selo ${corStatus[l.status]}`}>{rotuloStatus[l.status]}</span>
-                  <span className="selo bg-slate-100 text-slate-600">{rotuloOrigem[l.origem]}</span>
-                </div>
-              </div>
-              <p className="mt-2 text-sm">{l.motivo}</p>
-              <blockquote className="mt-2 border-l-4 border-ouro-500 bg-ouro-50 px-3 py-1.5 text-sm italic text-slate-700">{l.evidencia}</blockquote>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <button className="botao-secundario" onClick={() => copiar(l)}>
-                  {copiado === l.oportunidade_id ? <><Check size={14} /> Copiado</> : <><Copy size={14} /> Copiar aviso</>}
-                </button>
-                <AcoesStatus id={l.oportunidade_id} status={l.status} aoMudar={() => { carregar(); recarregar() }} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <>
+      <Cabecalho
+        titulo={`${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`}
+        descricao={
+          <span className="inline-flex flex-wrap items-center gap-x-2">
+            <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-sucesso" />Dados de {atualizadoEm ? atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—'}</span>
+            <span className="text-fraco">·</span>
+            <button className="-my-2 inline-flex h-8 w-8 items-center justify-center rounded-md text-fraco hover:bg-elevada hover:text-texto" onClick={atualizar} aria-label="Atualizar dados">
+              <RefreshCw size={13} className={girando ? 'animate-spin' : ''} />
+            </button>
+            <span className="basis-full sm:basis-auto">{ultimoDiagnostico === undefined ? '' : ultimoDiagnostico ? `Último diagnóstico ${relativo(ultimoDiagnostico)}` : 'Nenhum diagnóstico por IA gerado ainda'}</span>
+          </span>
+        }
+      />
+
+      <FaixaIndicadores itens={[
+        { rotulo: 'Oportunidades abertas', valor: abertas.length, detalhe: `${abertas.filter((o) => o.urgencia === 'alta').length} de prioridade alta` },
+        { rotulo: 'Valor potencial', valor: <>{reais(potencial)}<span className="text-sm font-normal text-fraco">/mês</span></>, detalhe: 'preço de tabela das abertas', tom: 'oportunidade' },
+        { rotulo: 'Fechadas no mês', valor: fechadasMes.length, detalhe: reais(fechadasMes.reduce((s, o) => s + (o.valor_fechado ?? 0), 0)), tom: 'sucesso' },
+        { rotulo: 'Conversão', valor: decididas ? percentual(ganhas / decididas) : '—', detalhe: 'últimos 90 dias' },
+      ]} />
+
+      <section className="mt-8">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[15px] font-semibold">Prioridades de hoje</h2>
+            <p className="text-sm text-suave">Quem procurar primeiro, por prioridade.</p>
+          </div>
+          <div className="segmentado">
+            <button aria-pressed={filtro === 'todas'} onClick={() => setFiltro('todas')}>Todas <span className="num text-fraco">{abertas.length}</span></button>
+            <button aria-pressed={filtro === 'alta'} onClick={() => setFiltro('alta')}>Alta <span className="num text-fraco">{abertas.filter((o) => o.urgencia === 'alta').length}</span></button>
+          </div>
+        </div>
+        <div className="painel overflow-hidden">
+          {carregando ? <Carregando /> : lista.length === 0 ? (
+            <Vazio titulo="Nenhuma oportunidade aberta" texto="Quando o diagnóstico encontrar algo para vender, aparece aqui." />
+          ) : (
+            <>
+              <ListaOportunidades itens={lista.slice(0, 12)} aoAbrir={(o) => setAbertaId(o.id)} />
+              {lista.length > 12 && (
+                <Link to="/oportunidades" className="block border-t border-divisor px-4 py-3 text-center text-sm text-suave hover:bg-elevada/60 hover:text-texto">
+                  Ver todas as {lista.length} oportunidades
+                </Link>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+
+      {aberta && <PainelOportunidade oportunidade={aberta} aoFechar={() => setAbertaId(null)} aoMudar={recarregar} />}
+    </>
   )
 }

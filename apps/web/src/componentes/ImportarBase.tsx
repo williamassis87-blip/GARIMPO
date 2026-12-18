@@ -45,15 +45,15 @@ export default function ImportarBase({ aoImportar }: { aoImportar: () => void })
   }
 
   return (
-    <section className="cartao space-y-3">
+    <section className="painel p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-semibold">Importar base de clientes (CSV)</h2>
-          <p className="text-xs text-slate-500">Colunas: cliente, CNPJ, cidade, bairro, segmento, produtos assinados (separados por |), valor mensal, cliente desde, e-mail do vendedor. Reimportar atualiza, não duplica.</p>
+          <p className="text-xs text-suave">Colunas: cliente, CNPJ, cidade, bairro, segmento, produtos assinados (separados por |), valor mensal, cliente desde, e-mail do vendedor. Reimportar atualiza, não duplica.</p>
         </div>
-        <button className="botao-secundario" onClick={baixarModelo}><Download size={14} /> Modelo</button>
+        <button className="btn-secundario" onClick={baixarModelo}><Download size={14} /> Modelo</button>
       </div>
-      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-6 text-sm text-slate-600 hover:border-slate-400">
+      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-borda p-6 text-sm text-suave hover:border-suave">
         <Upload size={16} /> {arquivo || 'Escolher arquivo .csv'}
         <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => escolher(e.target.files?.[0])} />
       </label>
@@ -61,33 +61,33 @@ export default function ImportarBase({ aoImportar }: { aoImportar: () => void })
       {leitura && (
         <div className="space-y-2 text-sm">
           {leitura.faltaNome ? (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-red-700">Não achei a coluna do nome do cliente (use "cliente" ou "nome").</p>
+            <p className="text-atencao">Não achei a coluna do nome do cliente (use "cliente" ou "nome").</p>
           ) : (
             <>
               <p><strong>{leitura.linhas.length}</strong> linhas lidas. Prévia:</p>
-              <div className="max-h-48 overflow-auto rounded-lg border border-slate-200">
+              <div className="max-h-48 overflow-auto rounded-lg border border-borda">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-2">Cliente</th><th className="p-2">Cidade</th><th className="p-2">Produtos</th><th className="p-2 text-right">Mensal</th></tr></thead>
+                  <thead className="bg-fundo2 text-left text-suave"><tr><th className="p-2">Cliente</th><th className="p-2">Cidade</th><th className="p-2">Produtos</th><th className="p-2 text-right">Mensal</th></tr></thead>
                   <tbody>
                     {leitura.linhas.slice(0, 8).map((l, i) => (
-                      <tr key={i} className="border-t border-slate-100"><td className="p-2">{l.nome || <em className="text-red-600">sem nome</em>}</td><td className="p-2">{l.cidade}</td><td className="p-2">{l.produtos.join(', ')}</td><td className="p-2 text-right">{l.valor_mensal ?? ''}</td></tr>
+                      <tr key={i} className="border-t border-divisor"><td className="p-2">{l.nome || <em className="text-atencao">sem nome</em>}</td><td className="p-2">{l.cidade}</td><td className="p-2">{l.produtos.join(', ')}</td><td className="p-2 text-right">{l.valor_mensal ?? ''}</td></tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              {!!leitura.colunasIgnoradas.length && <p className="text-xs text-slate-500">Colunas ignoradas: {leitura.colunasIgnoradas.join(', ')}</p>}
-              <button className="botao-primario" onClick={importar} disabled={enviando}>{enviando ? 'Importando…' : `Importar ${leitura.linhas.length} clientes`}</button>
+              {!!leitura.colunasIgnoradas.length && <p className="text-xs text-suave">Colunas ignoradas: {leitura.colunasIgnoradas.join(', ')}</p>}
+              <button className="btn-primario" onClick={importar} disabled={enviando}>{enviando ? 'Importando…' : `Importar ${leitura.linhas.length} clientes`}</button>
             </>
           )}
         </div>
       )}
 
-      {erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>}
+      {erro && <p className="text-sm text-atencao">{erro}</p>}
       {resultado && (
-        <div className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+        <div className="text-sm text-sucesso">
           {resultado.clientes_novos} novos, {resultado.clientes_atualizados} atualizados, {resultado.assinaturas} assinaturas.
-          {!!resultado.erros.length && <span className="text-red-700"> {resultado.erros.length} linha(s) com erro: {resultado.erros.map((e) => `linha ${e.linha} (${e.erro})`).join('; ')}</span>}
-          {!!resultado.produtos_sem_vinculo.length && <span className="block font-medium text-amber-800">⚠️ Há produtos sem vínculo com o portfólio — resolva abaixo antes de diagnosticar.</span>}
+          {!!resultado.erros.length && <span className="text-atencao"> {resultado.erros.length} linha(s) com erro: {resultado.erros.map((e) => `linha ${e.linha} (${e.erro})`).join('; ')}</span>}
+          {!!resultado.produtos_sem_vinculo.length && <span className="block font-medium text-oportunidade">Há produtos sem vínculo com o portfólio — resolva abaixo antes de diagnosticar.</span>}
         </div>
       )}
     </section>

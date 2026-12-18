@@ -1,83 +1,97 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Search } from 'lucide-react'
 import { useOportunidades } from '../lib/dados'
 import { useSessao } from '../lib/sessao'
 import type { Origem, Status, Urgencia } from '../lib/tipos'
-import { corStatus, corUrgencia, data, reais, rotuloOrigem, rotuloStatus, rotuloUrgencia } from '../lib/formato'
-import AcoesStatus from '../componentes/AcoesStatus'
+import { estaAberta } from '../lib/tipos'
+import { reais, rotuloOrigem, rotuloStatus, rotuloUrgencia } from '../lib/formato'
+import Cabecalho from '../ui/Cabecalho'
+import ListaOportunidades from '../ui/ListaOportunidades'
+import PainelOportunidade from '../ui/PainelOportunidade'
+import Vazio, { Carregando } from '../ui/Vazio'
+
+type Aba = 'abertas' | Status | 'todas'
+const ABAS: Aba[] = ['abertas', 'nova', 'contatado', 'negociacao', 'fechou', 'perdida', 'todas']
+const rotuloAba = (a: Aba) => (a === 'abertas' ? 'Abertas' : a === 'todas' ? 'Todas' : rotuloStatus[a])
 
 export default function Oportunidades() {
   const { linhas, carregando, recarregar } = useOportunidades()
   const { perfil } = useSessao()
-  const [status, setStatus] = useState<Status | ''>('')
+  const [aba, setAba] = useState<Aba>('abertas')
+  const [busca, setBusca] = useState('')
   const [origem, setOrigem] = useState<Origem | ''>('')
   const [urgencia, setUrgencia] = useState<Urgencia | ''>('')
   const [vendedor, setVendedor] = useState('')
+  const [abertaId, setAbertaId] = useState<string | null>(null)
 
   const vendedores = useMemo(() => [...new Set(linhas.map((l) => l.vendedor))].sort(), [linhas])
+  const naAba = (s: Status, a: Aba) => a === 'todas' || (a === 'abertas' ? estaAberta(s) : s === a)
+  const termo = busca.trim().toLowerCase()
   const filtradas = linhas.filter((l) =>
-    (!status || l.status === status) && (!origem || l.origem === origem) &&
-    (!urgencia || l.urgencia === urgencia) && (!vendedor || l.vendedor === vendedor))
-
-  const contagem = (s: Status) => linhas.filter((l) => l.status === s).length
+    naAba(l.status, aba) && (!origem || l.origem === origem) && (!urgencia || l.urgencia === urgencia) &&
+    (!vendedor || l.vendedor === vendedor) && (!termo || `${l.cliente} ${l.produto}`.toLowerCase().includes(termo)))
+  const contagem = (a: Aba) => linhas.filter((l) => naAba(l.status, a)).length
+  const totalPotencial = filtradas.filter((l) => estaAberta(l.status)).reduce((s, l) => s + (l.preco_mensal ?? 0), 0)
+  const totalFechado = filtradas.reduce((s, l) => s + (l.status === 'fechou' ? l.valor_fechado ?? 0 : 0), 0)
+  const aberta = linhas.find((o) => o.id === abertaId)
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Oportunidades</h1>
-        <p className="text-sm text-slate-500">Funil completo. Mude o status e registre o valor fechado.</p>
+    <>
+      <Cabecalho titulo="Oportunidades" descricao="Do primeiro contato ao fechamento. Toque numa linha para ver o porquê e agir." />
+
+      <div className="-mx-4 mb-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <div className="flex min-w-max gap-1 border-b border-divisor" role="tablist">
+          {ABAS.map((a) => (
+            <button key={a} role="tab" aria-selected={aba === a} onClick={() => setAba(a)}
+              className={`-mb-px flex h-10 items-center gap-1.5 border-b-2 px-3 text-sm transition-colors ${aba === a ? 'border-texto font-medium text-texto' : 'border-transparent text-suave hover:text-texto'}`}>
+              {rotuloAba(a)} <span className="num text-xs text-fraco">{contagem(a)}</span>
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {(['nova', 'contatado', 'fechou', 'perdida'] as Status[]).map((s) => (
-          <button key={s} onClick={() => setStatus(status === s ? '' : s)}
-            className={`cartao text-left transition ${status === s ? 'ring-2 ring-slate-900' : ''}`}>
-            <div className="text-xs text-slate-500">{rotuloStatus[s]}</div>
-            <div className="text-xl font-semibold tabular-nums">{contagem(s)}</div>
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <select className="campo" value={origem} onChange={(e) => setOrigem(e.target.value as Origem | '')}>
-          <option value="">Todas as origens</option>
-          {(Object.keys(rotuloOrigem) as Origem[]).map((o) => <option key={o} value={o}>{rotuloOrigem[o]}</option>)}
-        </select>
-        <select className="campo" value={urgencia} onChange={(e) => setUrgencia(e.target.value as Urgencia | '')}>
-          <option value="">Todas as urgências</option>
+
+      <div className="mb-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
+        <label className="relative col-span-2 md:w-64">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fraco" />
+          <input className="campo pl-9" placeholder="Buscar cliente ou produto" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </label>
+        <select className="campo md:w-auto" value={urgencia} onChange={(e) => setUrgencia(e.target.value as Urgencia | '')} aria-label="Prioridade">
+          <option value="">Prioridade</option>
           {(Object.keys(rotuloUrgencia) as Urgencia[]).map((u) => <option key={u} value={u}>{rotuloUrgencia[u]}</option>)}
         </select>
+        <select className="campo md:w-auto" value={origem} onChange={(e) => setOrigem(e.target.value as Origem | '')} aria-label="Origem">
+          <option value="">Origem</option>
+          {(Object.keys(rotuloOrigem) as Origem[]).map((o) => <option key={o} value={o}>{rotuloOrigem[o]}</option>)}
+        </select>
         {perfil?.papel === 'admin' && (
-          <select className="campo" value={vendedor} onChange={(e) => setVendedor(e.target.value)}>
+          <select className="campo col-span-2 md:w-auto" value={vendedor} onChange={(e) => setVendedor(e.target.value)} aria-label="Vendedor">
             <option value="">Todos os vendedores</option>
             {vendedores.map((v) => <option key={v}>{v}</option>)}
           </select>
         )}
       </div>
-      {carregando ? <p className="text-slate-500">Carregando…</p> : (
-        <div className="cartao overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="p-3">Cliente / produto</th><th className="p-3">Origem</th><th className="p-3">Urgência</th><th className="p-3">Status</th><th className="p-3">Vendedor</th><th className="p-3 text-right">Valor</th><th className="p-3">Ações</th></tr>
-            </thead>
-            <tbody>
-              {filtradas.map((l) => (
-                <tr key={l.id} className="border-b border-slate-100 align-top hover:bg-slate-50">
-                  <td className="p-3">
-                    <Link to={`/carteira/${l.cliente_id}`} className="font-medium hover:underline">{l.cliente}</Link>
-                    <div className="text-xs text-slate-500">{l.produto} · criada {data(l.criado_em)}</div>
-                  </td>
-                  <td className="p-3 text-xs">{rotuloOrigem[l.origem]}</td>
-                  <td className="p-3"><span className={`selo ${corUrgencia[l.urgencia]}`}>{rotuloUrgencia[l.urgencia]}</span></td>
-                  <td className="p-3"><span className={`selo ${corStatus[l.status]}`}>{rotuloStatus[l.status]}</span></td>
-                  <td className="p-3 text-xs">{l.vendedor}</td>
-                  <td className="p-3 text-right tabular-nums">{l.valor_fechado ? reais(l.valor_fechado) : '—'}</td>
-                  <td className="p-3"><AcoesStatus id={l.id} status={l.status} valorSugerido={l.valor_potencial} aoMudar={recarregar} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {filtradas.length === 0 && <p className="p-6 text-center text-sm text-slate-500">Nenhuma oportunidade com esses filtros.</p>}
+
+      <div className="painel overflow-hidden">
+        <div className="hidden items-center gap-3 border-b border-divisor px-4 py-2 text-2xs uppercase tracking-[0.06em] text-fraco md:flex">
+          <span className="w-16">Prioridade</span><span className="flex-1">Cliente · produto</span>
+          <span className="hidden w-28 text-right lg:block">Valor</span><span className="w-32">Status</span><span className="w-4" />
         </div>
-      )}
-    </div>
+        {carregando ? <Carregando /> : filtradas.length === 0 ? (
+          <Vazio titulo="Nada por aqui" texto="Nenhuma oportunidade com esses filtros." />
+        ) : <ListaOportunidades itens={filtradas} aoAbrir={(o) => setAbertaId(o.id)} />}
+        {!carregando && filtradas.length > 0 && (
+          <div className="flex flex-wrap justify-between gap-2 border-t border-divisor px-4 py-2.5 text-xs text-suave">
+            <span>{filtradas.length} oportunidade(s)</span>
+            <span className="num">
+              {totalPotencial > 0 && <>Potencial <span className="text-oportunidade">{reais(totalPotencial)}/mês</span></>}
+              {totalPotencial > 0 && totalFechado > 0 && ' · '}
+              {totalFechado > 0 && <>Fechado <span className="text-sucesso">{reais(totalFechado)}</span></>}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {aberta && <PainelOportunidade oportunidade={aberta} aoFechar={() => setAbertaId(null)} aoMudar={recarregar} />}
+    </>
   )
 }

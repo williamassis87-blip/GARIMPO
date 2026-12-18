@@ -14,16 +14,16 @@ export default function App() {
   const { carregando, sessao, perfil, sair } = useSessao()
 
   if (carregando) {
-    return <div className="grid h-screen place-items-center text-slate-500">Carregando…</div>
+    return <div className="grid h-screen place-items-center"><span className="h-5 w-5 animate-spin rounded-full border-2 border-borda border-t-texto" aria-label="Carregando" /></div>
   }
   if (!sessao) return <Login />
   if (!perfil) {
     return (
       <div className="grid h-screen place-items-center p-6 text-center">
-        <div className="cartao max-w-sm">
+        <div className="painel max-w-sm p-6">
           <p className="font-medium">Seu usuário ainda não está vinculado a uma revenda.</p>
-          <p className="mt-1 text-sm text-slate-500">Peça ao administrador da sua revenda para liberar o acesso.</p>
-          <button className="botao-secundario mt-4" onClick={sair}>Sair</button>
+          <p className="mt-1 text-sm text-suave">Peça ao administrador da sua revenda para liberar o acesso.</p>
+          <button className="btn-secundario mt-4" onClick={sair}>Sair</button>
         </div>
       </div>
     )

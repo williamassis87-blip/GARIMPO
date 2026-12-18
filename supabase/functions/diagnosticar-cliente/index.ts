@@ -245,7 +245,7 @@ Deno.serve(async (req) => {
       // Não duplicar: oportunidade aberta para o mesmo cliente e produto é atualizada.
       const { data: aberta } = await admin.from('oportunidades').select('id')
         .eq('cliente_id', cliente_id).eq('portfolio_item_id', a.portfolio_item_id)
-        .in('status', ['nova', 'contatado']).maybeSingle()
+        .in('status', ['nova', 'contatado', 'negociacao']).maybeSingle()
       if (aberta) {
         await admin.from('oportunidades').update(campos).eq('id', aberta.id)
         atualizadas++
