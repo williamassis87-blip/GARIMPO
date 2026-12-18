@@ -61,10 +61,10 @@ export default function Hoje() {
       />
 
       <FaixaIndicadores itens={[
-        { rotulo: 'Oportunidades abertas', valor: abertas.length, detalhe: `${abertas.filter((o) => o.urgencia === 'alta').length} de prioridade alta` },
-        { rotulo: 'Valor potencial', valor: <>{reais(potencial)}<span className="text-sm font-normal text-fraco">/mês</span></>, detalhe: 'preço de tabela das abertas', tom: 'oportunidade' },
-        { rotulo: 'Fechadas no mês', valor: fechadasMes.length, detalhe: reais(fechadasMes.reduce((s, o) => s + (o.valor_fechado ?? 0), 0)), tom: 'sucesso' },
-        { rotulo: 'Conversão', valor: decididas ? percentual(ganhas / decididas) : '—', detalhe: 'últimos 90 dias' },
+        { rotulo: 'Oportunidades abertas', valor: abertas.length, detalhe: `${abertas.filter((o) => o.urgencia === 'alta').length} de prioridade alta`, para: '/oportunidades?aba=abertas' },
+        { rotulo: 'Valor potencial', valor: <>{reais(potencial)}<span className="text-sm font-normal text-fraco">/mês</span></>, detalhe: 'preço de tabela das abertas', tom: 'oportunidade', para: '/oportunidades?aba=abertas' },
+        { rotulo: 'Fechadas no mês', valor: fechadasMes.length, detalhe: reais(fechadasMes.reduce((s, o) => s + (o.valor_fechado ?? 0), 0)), tom: 'sucesso', para: `/oportunidades?aba=fechou&mes=${new Date().toISOString().slice(0, 7)}` },
+        { rotulo: 'Conversão', valor: decididas ? percentual(ganhas / decididas) : '—', detalhe: 'últimos 90 dias', para: '/relatorios' },
       ]} />
 
       <section className="mt-8">

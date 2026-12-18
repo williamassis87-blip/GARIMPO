@@ -3,6 +3,7 @@ import { BarChart3, Briefcase, Home, Settings, Target, User } from 'lucide-react
 import { useSessao } from '../lib/sessao'
 import Logo from '../ui/Logo'
 import MenuPerfil from '../ui/MenuPerfil'
+import BotaoTema from '../ui/BotaoTema'
 
 export default function Layout() {
   const { perfil, revendaNome } = useSessao()
@@ -19,7 +20,7 @@ export default function Layout() {
     <div className="min-h-screen md:pl-60">
       {/* Sidebar (desktop) */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-divisor bg-fundo2 md:flex">
-        <div className="px-4 pb-5 pt-5"><Logo subtitulo={revendaNome} /></div>
+        <div className="flex items-start justify-between gap-2 py-5 pl-4 pr-2"><Logo subtitulo={revendaNome} /><BotaoTema /></div>
         <nav className="flex flex-1 flex-col gap-0.5 px-2" aria-label="Navegação lateral">
           {menu.map(({ para, rotulo, icone: Icone }) => (
             <NavLink key={para} to={para} end={para === '/'}
@@ -35,7 +36,7 @@ export default function Layout() {
       {/* Barra superior (celular) */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-divisor bg-fundo/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
         <Logo />
-        <MenuPerfil compacto />
+        <div className="flex items-center gap-1"><BotaoTema /><MenuPerfil compacto /></div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">

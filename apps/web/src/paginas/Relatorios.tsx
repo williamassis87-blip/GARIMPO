@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { X } from 'lucide-react'
+import { List, X } from 'lucide-react'
 import { useOportunidades } from '../lib/dados'
 import { useSessao } from '../lib/sessao'
 import { supabase } from '../lib/supabase'
@@ -13,6 +13,7 @@ import { mapaDeCores, RAMPA_AZUL, SERIES } from '../componentes/graficos/cores'
 import Cabecalho from '../ui/Cabecalho'
 import FaixaIndicadores from '../ui/FaixaIndicadores'
 import Vazio from '../ui/Vazio'
+import DrillLista, { type Drill } from '../ui/DrillLista'
 
 type Periodo = '30' | '90' | '180' | '365' | 'tudo'
 const rotuloPeriodo: Record<Periodo, string> = { '30': '30d', '90': '90d', '180': '6m', '365': '12m', tudo: 'Tudo' }
@@ -36,7 +37,7 @@ function Secao({ titulo, descricao, children, className = '' }: { titulo: string
 }
 
 export default function Relatorios() {
-  const { linhas, carregando, erro } = useOportunidades()
+  const { linhas, carregando, erro, recarregar } = useOportunidades()
   const { perfil } = useSessao()
   const admin = perfil?.papel === 'admin'
   const [periodo, setPeriodo] = useState<Periodo>('180')
@@ -45,6 +46,7 @@ export default function Relatorios() {
   const [mes, setMes] = useState<string | null>(null)
   const [metrica, setMetrica] = useState<Metrica>('valor')
   const [custoIA, setCustoIA] = useState<number | null>(null)
+  const [drill, setDrill] = useState<Drill | null>(null)
 
   const inicio = useMemo(() => {
     if (periodo === 'tudo') return new Date(0)
@@ -60,6 +62,15 @@ export default function Relatorios() {
   const vendedores = useMemo(() => [...new Set(linhas.map((l) => l.vendedor))].sort(), [linhas])
   const base = useMemo(() => linhas.filter((l) => (!vendedor || l.vendedor === vendedor) && (!origem || l.origem === origem)), [linhas, vendedor, origem])
   const dentro = (d: string | null) => !!d && new Date(d) >= inicio && (!mes || chaveMes(d) === mes)
+  // Drill: cada número abre a lista que o compõe (mesmos filtros da página).
+  const daBase = (o: Oportunidade) => (!vendedor || o.vendedor === vendedor) && (!origem || o.origem === origem)
+  const ehIdentificada = (o: Oportunidade) => daBase(o) && dentro(o.criado_em)
+  const ehFechada = (o: Oportunidade) => daBase(o) && o.status === 'fechou' && dentro(o.fechado_em)
+  const ehAberta = (o: Oportunidade) => daBase(o) && estaAberta(o.status)
+  const abrir = (titulo: string, filtro: (o: Oportunidade) => boolean, link?: string) => setDrill({
+    titulo, filtro, link,
+    subtitulo: [`Período: ${rotuloPeriodo[periodo]}`, vendedor, origem && rotuloOrigem[origem], mes && pontos.find((p) => p.mes === mes)?.rotulo].filter(Boolean).join(' · '),
+  })
 
   // Potencial (o que o Garimpo encontrou) × Realizado (o que virou venda).
   const identificadas = base.filter((l) => dentro(l.criado_em))
@@ -103,11 +114,13 @@ export default function Relatorios() {
 
   const porUrgencia = (['alta', 'media', 'baixa'] as Urgencia[]).map((u, i) => {
     const ls = identificadas.filter((l) => l.urgencia === u)
-    return { nome: rotuloUrgencia[u], valor: taxa(ls) || 0, detalhe: `(${ls.length})`, cor: RAMPA_AZUL[4 - i * 2] }
+    return { nome: rotuloUrgencia[u], valor: taxa(ls) || 0, detalhe: `(${ls.length})`, cor: RAMPA_AZUL[4 - i * 2],
+      aoClicar: () => abrir(`Prioridade ${rotuloUrgencia[u].toLowerCase()}`, (o: Oportunidade) => ehIdentificada(o) && o.urgencia === u, `/oportunidades?aba=todas&urgencia=${u}`) }
   })
   const coresOrigem = mapaDeCores(linhas.map((l) => rotuloOrigem[l.origem]))
   const porOrigem = (Object.keys(rotuloOrigem) as Origem[])
-    .map((o) => { const ls = identificadas.filter((l) => l.origem === o); return { nome: rotuloOrigem[o], valor: taxa(ls) || 0, detalhe: `(${ls.length})`, cor: coresOrigem[rotuloOrigem[o]] ?? SERIES[0], n: ls.length } })
+    .map((o) => { const ls = identificadas.filter((l) => l.origem === o); return { nome: rotuloOrigem[o], valor: taxa(ls) || 0, detalhe: `(${ls.length})`, cor: coresOrigem[rotuloOrigem[o]] ?? SERIES[0], n: ls.length,
+      aoClicar: () => abrir(`Origem: ${rotuloOrigem[o]}`, (x: Oportunidade) => ehIdentificada(x) && x.origem === o, `/oportunidades?aba=todas&origem=${o}`) } })
     .filter((b) => b.n > 0)
   const alertaIA = porUrgencia[0].valor > 0 && porUrgencia[0].valor <= porUrgencia[2].valor
 
@@ -146,9 +159,12 @@ export default function Relatorios() {
           {(Object.keys(rotuloOrigem) as Origem[]).map((o) => <option key={o} value={o}>{rotuloOrigem[o]}</option>)}
         </select>
         {mes && (
-          <button onClick={() => setMes(null)} className="inline-flex h-8 items-center gap-1 rounded-md bg-elevada px-2.5 text-sm">
-            {pontos.find((p) => p.mes === mes)?.rotulo} <X size={13} className="text-fraco" />
-          </button>
+          <span className="inline-flex h-8 items-center rounded-md bg-elevada text-sm">
+            <button className="inline-flex h-8 items-center gap-1.5 px-2.5" onClick={() => abrir(`Mês: ${pontos.find((p) => p.mes === mes)?.rotulo}`, (o) => daBase(o) && (chaveMes(o.criado_em) === mes || (!!o.fechado_em && chaveMes(o.fechado_em) === mes)))}>
+              <List size={13} className="text-fraco" /> {pontos.find((p) => p.mes === mes)?.rotulo}
+            </button>
+            <button className="inline-flex h-8 items-center pr-2.5" onClick={() => setMes(null)} aria-label="Limpar mês"><X size={13} className="text-fraco" /></button>
+          </span>
         )}
       </div>
 
@@ -156,17 +172,17 @@ export default function Relatorios() {
         <div>
           <div className="mb-2 flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-oportunidade" /><span className="rotulo">Potencial</span></div>
           <FaixaIndicadores itens={[
-            { rotulo: 'Identificadas', valor: identificadas.length, detalhe: 'no período' },
-            { rotulo: 'Valor potencial aberto', valor: <>{reais(potencialAberto)}<span className="text-sm font-normal text-fraco">/mês</span></>, detalhe: `${abertas.length} abertas`, tom: 'oportunidade' },
-            { rotulo: 'Em negociação', valor: emNegociacao.length, detalhe: `${reais(emNegociacao.reduce((s, l) => s + (l.preco_mensal ?? 0), 0))}/mês` },
+            { rotulo: 'Identificadas', valor: identificadas.length, detalhe: 'no período', aoClicar: () => abrir('Oportunidades identificadas', ehIdentificada) },
+            { rotulo: 'Valor potencial aberto', valor: <>{reais(potencialAberto)}<span className="text-sm font-normal text-fraco">/mês</span></>, detalhe: `${abertas.length} abertas`, tom: 'oportunidade', aoClicar: () => abrir('Oportunidades abertas', ehAberta, '/oportunidades?aba=abertas') },
+            { rotulo: 'Em negociação', valor: emNegociacao.length, detalhe: `${reais(emNegociacao.reduce((s, l) => s + (l.preco_mensal ?? 0), 0))}/mês`, aoClicar: () => abrir('Em negociação', (o) => ehAberta(o) && o.status === 'negociacao', '/oportunidades?aba=negociacao') },
           ]} />
         </div>
         <div>
           <div className="mb-2 flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-sucesso" /><span className="rotulo">Realizado</span></div>
           <FaixaIndicadores itens={[
-            { rotulo: 'Receita fechada', valor: reais(receita), detalhe: `${fechadas.length} vendas`, tom: 'sucesso' },
-            { rotulo: 'Conversão', valor: percentual(taxa(identificadas)), detalhe: 'fechadas ÷ decididas' },
-            { rotulo: 'Ticket médio', valor: fechadas.length ? reais(receita / fechadas.length) : '—', detalhe: Number.isFinite(diasFechar) ? `${numero(diasFechar)} dias até fechar` : '' },
+            { rotulo: 'Receita fechada', valor: reais(receita), detalhe: `${fechadas.length} vendas`, tom: 'sucesso', aoClicar: () => abrir('Vendas fechadas', ehFechada, '/oportunidades?aba=fechou') },
+            { rotulo: 'Conversão', valor: percentual(taxa(identificadas)), detalhe: 'fechadas ÷ decididas', aoClicar: () => abrir('Decididas (fechadas e perdidas)', (o) => ehIdentificada(o) && (o.status === 'fechou' || o.status === 'perdida')) },
+            { rotulo: 'Ticket médio', valor: fechadas.length ? reais(receita / fechadas.length) : '—', detalhe: Number.isFinite(diasFechar) ? `${numero(diasFechar)} dias até fechar` : '', aoClicar: () => abrir('Vendas fechadas', ehFechada) },
           ]} />
         </div>
       </div>
@@ -182,12 +198,14 @@ export default function Relatorios() {
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Secao titulo="Oportunidades por produto" descricao="Identificadas no período e quantas viraram venda." className="lg:col-span-2">
           {porProduto.length === 0 ? <p className="text-sm text-fraco">Sem dados no período.</p> : (
-            <Barras barras={porProduto.map(([nome, x]) => ({ nome, valor: x.n, detalhe: `${x.fechadas} fechada(s)`, cor: SERIES[0] }))} formatar={(v) => String(v)} />
+            <Barras barras={porProduto.map(([nome, x]) => ({ nome, valor: x.n, detalhe: `${x.fechadas} fechada(s)`, cor: SERIES[0],
+              aoClicar: () => abrir(`Produto: ${nome}`, (o) => ehIdentificada(o) && o.produto === nome, `/oportunidades?aba=todas&produto=${encodeURIComponent(nome)}`) }))} formatar={(v) => String(v)} />
           )}
         </Secao>
         <Secao titulo="Funil" descricao="Das identificadas no período.">
           <Barras barras={etapas.map((e, i) => ({
             nome: e.nome, valor: e.valor, cor: RAMPA_AZUL[i * 2],
+            aoClicar: () => abrir(`Funil: ${e.nome}`, [ehIdentificada, (o: Oportunidade) => ehIdentificada(o) && (!!o.contatado_em || o.status !== 'nova'), (o: Oportunidade) => ehIdentificada(o) && o.status === 'fechou'][i]),
             detalhe: i > 0 && etapas[i - 1].valor ? `(${percentual(e.valor / etapas[i - 1].valor)})` : undefined,
           }))} formatar={(v) => String(v)} />
         </Secao>
@@ -201,9 +219,9 @@ export default function Relatorios() {
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <RoscaDrill key={`o-${metrica}`} titulo="De onde vem" linhas={metrica === 'valor' ? fechadas : identificadas} todas={linhas} metrica={metrica}
+        <RoscaDrill key={`o-${metrica}`} titulo="De onde vem" linhas={metrica === 'valor' ? fechadas : identificadas} todas={linhas} metrica={metrica} aoAbrirLista={(t, f) => abrir(t, f)}
           caminho={['origem', 'produto', admin ? 'vendedor' : 'cliente', 'cliente']} />
-        <RoscaDrill key={`p-${metrica}`} titulo="O que vende" linhas={metrica === 'valor' ? fechadas : identificadas} todas={linhas} metrica={metrica}
+        <RoscaDrill key={`p-${metrica}`} titulo="O que vende" linhas={metrica === 'valor' ? fechadas : identificadas} todas={linhas} metrica={metrica} aoAbrirLista={(t, f) => abrir(t, f)}
           caminho={['produto', 'segmento', 'cliente']} />
       </div>
 
@@ -229,7 +247,9 @@ export default function Relatorios() {
             </thead>
             <tbody className="divide-y divide-divisor">
               {ranking.map((r) => (
-                <tr key={r.vendedor}>
+                <tr key={r.vendedor} className="cursor-pointer transition-colors hover:bg-elevada/60" tabIndex={0}
+                  onClick={() => abrir(`Vendedor: ${r.vendedor}`, (o) => ehIdentificada(o) && o.vendedor === r.vendedor, `/oportunidades?aba=todas&vendedor=${encodeURIComponent(r.vendedor)}`)}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLElement).click()}>
                   <td className="px-4 py-2.5">{r.vendedor}</td>
                   <td className="num px-4 py-2.5 text-right">{reais(r.fechado)}</td>
                   <td className="num px-4 py-2.5 text-right text-suave">{r.vendas}</td>
@@ -242,6 +262,7 @@ export default function Relatorios() {
           </table>
         </div>
       </section>
+      {drill && <DrillLista drill={drill} linhas={linhas} aoFechar={() => setDrill(null)} aoMudar={recarregar} />}
     </>
   )
 }

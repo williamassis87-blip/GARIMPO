@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Search, X } from 'lucide-react'
 import { useOportunidades } from '../lib/dados'
 import { useSessao } from '../lib/sessao'
 import type { Origem, Status, Urgencia } from '../lib/tipos'
 import { estaAberta } from '../lib/tipos'
-import { reais, rotuloOrigem, rotuloStatus, rotuloUrgencia } from '../lib/formato'
+import { mesCurto, reais, rotuloOrigem, rotuloStatus, rotuloUrgencia } from '../lib/formato'
 import Cabecalho from '../ui/Cabecalho'
 import ListaOportunidades from '../ui/ListaOportunidades'
 import PainelOportunidade from '../ui/PainelOportunidade'
@@ -17,11 +18,22 @@ const rotuloAba = (a: Aba) => (a === 'abertas' ? 'Abertas' : a === 'todas' ? 'To
 export default function Oportunidades() {
   const { linhas, carregando, recarregar } = useOportunidades()
   const { perfil } = useSessao()
-  const [aba, setAba] = useState<Aba>('abertas')
+  // Filtros vindos do endereço (drill de Hoje, Relatórios e Carteira).
+  const [params, setParams] = useSearchParams()
+  const [aba, setAba] = useState<Aba>((params.get('aba') as Aba) || 'abertas')
   const [busca, setBusca] = useState('')
-  const [origem, setOrigem] = useState<Origem | ''>('')
-  const [urgencia, setUrgencia] = useState<Urgencia | ''>('')
-  const [vendedor, setVendedor] = useState('')
+  const [origem, setOrigem] = useState<Origem | ''>((params.get('origem') as Origem) || '')
+  const [urgencia, setUrgencia] = useState<Urgencia | ''>((params.get('urgencia') as Urgencia) || '')
+  const [vendedor, setVendedor] = useState(params.get('vendedor') ?? '')
+  const [produto, setProduto] = useState(params.get('produto') ?? '')
+  const [mes, setMes] = useState(params.get('mes') ?? '')
+  useEffect(() => {
+    setAba((params.get('aba') as Aba) || 'abertas'); setOrigem((params.get('origem') as Origem) || '')
+    setUrgencia((params.get('urgencia') as Urgencia) || ''); setVendedor(params.get('vendedor') ?? '')
+    setProduto(params.get('produto') ?? ''); setMes(params.get('mes') ?? '')
+  }, [params])
+  const limparChip = (chave: 'produto' | 'mes') => { const n = new URLSearchParams(params); n.delete(chave); setParams(n, { replace: true }) }
+  const chaveMes = (d: string | null) => (d ? d.slice(0, 7) : '')
   const [abertaId, setAbertaId] = useState<string | null>(null)
 
   const vendedores = useMemo(() => [...new Set(linhas.map((l) => l.vendedor))].sort(), [linhas])
@@ -29,7 +41,9 @@ export default function Oportunidades() {
   const termo = busca.trim().toLowerCase()
   const filtradas = linhas.filter((l) =>
     naAba(l.status, aba) && (!origem || l.origem === origem) && (!urgencia || l.urgencia === urgencia) &&
-    (!vendedor || l.vendedor === vendedor) && (!termo || `${l.cliente} ${l.produto}`.toLowerCase().includes(termo)))
+    (!vendedor || l.vendedor === vendedor) && (!produto || l.produto === produto) &&
+    (!mes || chaveMes(l.status === 'fechou' ? l.fechado_em : l.criado_em) === mes) &&
+    (!termo || `${l.cliente} ${l.produto}`.toLowerCase().includes(termo)))
   const contagem = (a: Aba) => linhas.filter((l) => naAba(l.status, a)).length
   const totalPotencial = filtradas.filter((l) => estaAberta(l.status)).reduce((s, l) => s + (l.preco_mensal ?? 0), 0)
   const totalFechado = filtradas.reduce((s, l) => s + (l.status === 'fechou' ? l.valor_fechado ?? 0 : 0), 0)
@@ -63,6 +77,12 @@ export default function Oportunidades() {
           <option value="">Origem</option>
           {(Object.keys(rotuloOrigem) as Origem[]).map((o) => <option key={o} value={o}>{rotuloOrigem[o]}</option>)}
         </select>
+        {(produto || mes) && (
+          <div className="col-span-2 flex flex-wrap gap-2">
+            {produto && <button onClick={() => limparChip('produto')} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-elevada px-3 text-sm md:h-8">Produto: {produto} <X size={13} className="text-fraco" /></button>}
+            {mes && <button onClick={() => limparChip('mes')} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-elevada px-3 text-sm md:h-8">Mês: {mesCurto(new Date(`${mes}-15`))} <X size={13} className="text-fraco" /></button>}
+          </div>
+        )}
         {perfil?.papel === 'admin' && (
           <select className="campo col-span-2 md:w-auto" value={vendedor} onChange={(e) => setVendedor(e.target.value)} aria-label="Vendedor">
             <option value="">Todos os vendedores</option>
