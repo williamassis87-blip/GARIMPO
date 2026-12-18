@@ -4,3 +4,5 @@ dist/
 .env.*
 supabase/.temp/
 supabase/.branches/
+!.env.example
+.env.local

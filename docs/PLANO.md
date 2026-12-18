@@ -95,7 +95,22 @@ igual vale para o painel. O MCP **nunca** usa service_role.
 6. Alerta por e-mail.
 7. Deploy do painel + domínio.
 
-## 6. Novos pedidos (18/12) — entram depois do item 5 da ordem acima
+## 5.1 Andamento (18/12)
+
+Feito:
+- Migração 6: `oportunidade_eventos` (histórico de status por gatilho) + view `relatorio_oportunidades`.
+- Painel web (`apps/web`): login, Hoje (com indicadores do topo), Carteira, Ficha do cliente,
+  Oportunidades (funil + mudança de status), **Relatórios**, Configuração (somente leitura).
+- Dados de demonstração: 3 usuários (`admin@`, `vendedor1@`, `vendedor2@demo.garimpo.test`; senha fora do repositório),
+  90 oportunidades fictícias com 6 meses de histórico (`supabase/seed_demo_oportunidades.sql`).
+- Testado no navegador contra o Supabase real: login, drill-down, RLS (vendedor vê só 15 clientes), sem erros no console.
+
+Pendente da fase 1: Edge Functions (importar CSV, Gestor 7 mock, diagnóstico por IA, alertas por e-mail),
+edição de portfólio/convite de vendedores, deploy e domínio. Modo escuro não implementado.
+
+**Antes de entrar dado real:** apagar a Revenda Demonstração e os 3 usuários de demonstração.
+
+## 6. Novos pedidos (18/12)
 
 ### 6.1 Aba Relatórios (gráficos com drill-down)
 Todos com filtro de período e respeitando a RLS (vendedor vê só o dele).
@@ -107,7 +122,7 @@ Todos com filtro de período e respeitando a RLS (vendedor vê só o dele).
 - **Ranking de vendedores:** fechado, taxa de conversão, oportunidades paradas há mais de 7 dias.
 - **Qualidade da IA:** % de oportunidades perdidas por origem e urgência. Se "alta" não converte mais
   que "baixa", a priorização está errada — é o alarme de que o vendedor vai parar de confiar.
-- **ROI da revenda:** R$ fechado ÷ (custo IA + Google + mensalidade Garimpo).
+- **ROI da revenda:** R$ fechado ÷ (custo IA + Google + mensalidade Garimpo). *Fora por enquanto:* sem a mensalidade definida o número engana; hoje o painel mostra o custo de IA em US$.
 - Exige nova tabela `oportunidade_eventos` (histórico de status com data) para medir tempo e funil.
 
 ### 6.2 Integração com outros softwares

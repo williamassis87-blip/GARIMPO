@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { corStatus, corUrgencia, data, reais, rotuloStatus, rotuloUrgencia } from '../lib/formato'
+import type { Status, Urgencia } from '../lib/tipos'
+
+interface Ficha {
+  cliente: { nome: string; cnpj: string | null; cidade: string | null; bairro: string | null; segmento: string | null; cliente_desde: string | null; valor_mensal: number | null }
+  assinaturas: { produto: string; valor_mensal: number | null; desde: string | null }[]
+  lacunas: { produto: string; preco_mensal: number | null }[]
+  google: { nota: number; total_avaliacoes: number; coletado_em: string } | null
+  ultimo_diagnostico: { resumo: string; gerado_em: string } | null
+  oportunidades_abertas: { id: string; produto: string; urgencia: Urgencia; status: Status }[]
+}
+
+export default function FichaCliente() {
+  const { id } = useParams()
+  const [ficha, setFicha] = useState<Ficha | null | undefined>(undefined)
+
+  useEffect(() => {
+    supabase.rpc('ficha_cliente', { p_cliente: id }).then(({ data }) => setFicha((data as Ficha) ?? null))
+  }, [id])
+
+  if (ficha === undefined) return <p className="text-slate-500">Carregando…</p>
+  if (ficha === null) return <p>Cliente não encontrado ou sem acesso.</p>
+  const c = ficha.cliente
+
+  return (
+    <div className="space-y-4">
+      <Link to="/carteira" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900"><ArrowLeft size={14} /> Carteira</Link>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">{c.nome}</h1>
+        <p className="text-sm text-slate-500">{c.segmento} · {c.bairro}, {c.cidade} · CNPJ {c.cnpj} · cliente desde {data(c.cliente_desde)}</p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="cartao">
+          <h2 className="mb-2 text-sm font-semibold text-slate-500">Tem ({reais(c.valor_mensal)}/mês)</h2>
+          <ul className="space-y-1 text-sm">
+            {ficha.assinaturas.map((a) => <li key={a.produto} className="flex justify-between"><span>{a.produto}</span><span className="tabular-nums text-slate-500">{reais(a.valor_mensal)}</span></li>)}
+          </ul>
+        </div>
+        <div className="cartao">
+          <h2 className="mb-2 text-sm font-semibold text-slate-500">Falta do portfólio</h2>
+          <ul className="space-y-1 text-sm">
+            {ficha.lacunas.map((l) => <li key={l.produto} className="flex justify-between"><span>{l.produto}</span><span className="tabular-nums text-slate-500">{reais(l.preco_mensal)}</span></li>)}
+          </ul>
+        </div>
+        <div className="cartao">
+          <h2 className="mb-2 text-sm font-semibold text-slate-500">Google</h2>
+          {ficha.google ? (
+            <p className="text-sm">⭐ {ficha.google.nota} · {ficha.google.total_avaliacoes} avaliações<br /><span className="text-xs text-slate-500">coletado em {data(ficha.google.coletado_em)}</span></p>
+          ) : <p className="text-sm text-slate-500">Ainda não vinculado (fase 2).</p>}
+        </div>
+      </div>
+      <div className="cartao">
+        <h2 className="mb-2 text-sm font-semibold text-slate-500">Último diagnóstico</h2>
+        {ficha.ultimo_diagnostico ? (
+          <p className="text-sm">{ficha.ultimo_diagnostico.resumo} <span className="text-xs text-slate-500">({data(ficha.ultimo_diagnostico.gerado_em)})</span></p>
+        ) : <p className="text-sm text-slate-500">Nenhum diagnóstico gerado ainda.</p>}
+      </div>
+      <div className="cartao">
+        <h2 className="mb-2 text-sm font-semibold text-slate-500">Oportunidades abertas</h2>
+        {ficha.oportunidades_abertas.length === 0 ? <p className="text-sm text-slate-500">Nenhuma.</p> : (
+          <ul className="space-y-2 text-sm">
+            {ficha.oportunidades_abertas.map((o) => (
+              <li key={o.id} className="flex items-center justify-between">
+                <span>{o.produto}</span>
+                <span className="flex gap-1.5"><span className={`selo ${corUrgencia[o.urgencia]}`}>{rotuloUrgencia[o.urgencia]}</span><span className={`selo ${corStatus[o.status]}`}>{rotuloStatus[o.status]}</span></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  )
+}

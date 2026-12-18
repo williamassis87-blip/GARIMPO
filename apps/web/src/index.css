@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Paleta de gráficos (referência validada: slots categóricos em ordem fixa). */
+:root {
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e5e7eb;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+}
+
+@layer components {
+  .cartao { @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm; }
+  .botao { @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition; }
+  .botao-primario { @apply botao bg-slate-900 text-white hover:bg-slate-700; }
+  .botao-secundario { @apply botao border border-slate-300 bg-white text-slate-700 hover:bg-slate-100; }
+  .selo { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+  .campo { @apply rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none; }
+}
