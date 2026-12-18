@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { useSessao } from '../lib/sessao'
 import { diagnosticar, type ResultadoDiagnostico } from '../lib/diagnostico'
+import ColarConversa from '../componentes/ColarConversa'
 import { supabase } from '../lib/supabase'
 import { corStatus, corUrgencia, data, reais, rotuloStatus, rotuloUrgencia } from '../lib/formato'
 import type { Status, Urgencia } from '../lib/tipos'
@@ -50,7 +51,7 @@ export default function FichaCliente() {
         <div className="cartao">
           <h2 className="mb-2 text-sm font-semibold text-slate-500">Tem ({reais(c.valor_mensal)}/mês)</h2>
           <ul className="space-y-1 text-sm">
-            {ficha.assinaturas.map((a) => <li key={a.produto} className="flex justify-between"><span>{a.produto}</span><span className="tabular-nums text-slate-500">{reais(a.valor_mensal)}</span></li>)}
+            {ficha.assinaturas.map((a) => <li key={a.produto} className="flex justify-between"><span>{a.produto}</span><span className="tabular-nums text-slate-500">{a.valor_mensal ? reais(a.valor_mensal) : "—"}</span></li>)}
           </ul>
         </div>
         <div className="cartao">
@@ -90,6 +91,11 @@ export default function FichaCliente() {
         {ficha.ultimo_diagnostico ? (
           <p className="text-sm">{ficha.ultimo_diagnostico.resumo} <span className="text-xs text-slate-500">({data(ficha.ultimo_diagnostico.gerado_em)})</span></p>
         ) : <p className="text-sm text-slate-500">Nenhum diagnóstico gerado ainda.</p>}
+        {perfil?.papel === 'admin' && (
+          <div className="mt-3 border-t border-slate-100 pt-3">
+            <ColarConversa clienteId={id!} revendaId={perfil.revenda_id} aoSalvar={carregar} />
+          </div>
+        )}
       </div>
       <div className="cartao">
         <h2 className="mb-2 text-sm font-semibold text-slate-500">Oportunidades abertas</h2>

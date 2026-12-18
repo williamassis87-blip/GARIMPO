@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { reais } from '../lib/formato'
+import ImportarBase from '../componentes/ImportarBase'
+import VinculoProdutos from '../componentes/VinculoProdutos'
 
 interface Item { id: string; produto: string; preco_mensal: number | null; preco_implantacao: number | null; sinais_de_venda: string | null; ativo: boolean }
 interface Usuario { user_id: string; nome: string | null; email: string | null; papel: string }
@@ -8,6 +10,7 @@ interface Usuario { user_id: string; nome: string | null; email: string | null; 
 export default function Configuracao() {
   const [itens, setItens] = useState<Item[]>([])
   const [equipe, setEquipe] = useState<Usuario[]>([])
+  const [versao, setVersao] = useState(0)
 
   useEffect(() => {
     supabase.from('portfolio_itens').select('*').order('produto').then(({ data }) => setItens((data ?? []) as Item[]))
@@ -17,6 +20,8 @@ export default function Configuracao() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">Configuração</h1>
+      <ImportarBase aoImportar={() => setVersao((v) => v + 1)} />
+      <VinculoProdutos itens={itens} versao={versao} />
       <section className="cartao overflow-x-auto p-0">
         <h2 className="p-4 pb-2 font-semibold">Portfólio e sinais de venda</h2>
         <table className="w-full text-sm">
@@ -43,7 +48,7 @@ export default function Configuracao() {
           ))}
         </ul>
       </section>
-      <p className="text-sm text-slate-500">Edição do portfólio, convite de vendedores, conexão com o Gestor 7 e importação de CSV entram na próxima etapa.</p>
+      <p className="text-sm text-slate-500">Edição do portfólio, convite de vendedores e conexão com o Gestor 7 entram na próxima etapa.</p>
     </div>
   )
 }

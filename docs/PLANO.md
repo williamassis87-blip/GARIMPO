@@ -105,8 +105,18 @@ Feito:
   90 oportunidades fictícias com 6 meses de histórico (`supabase/seed_demo_oportunidades.sql`).
 - Testado no navegador contra o Supabase real: login, drill-down, RLS (vendedor vê só 15 clientes), sem erros no console.
 
-Pendente da fase 1: Edge Functions (importar CSV, Gestor 7 mock, diagnóstico por IA, alertas por e-mail),
-edição de portfólio/convite de vendedores, deploy e domínio. Modo escuro não implementado.
+Também feito (18/12, segunda parte):
+- `diagnosticar-cliente` (Edge Function, Claude Opus 5.5, saída estruturada + zod + 1 nova tentativa, custo em `uso_ia`).
+  Regras fora da IA em `_shared/regras.ts`: só produto em lacuna, evidência conferida contra a fonte, base = urgência baixa, máx. 3.
+  **Nunca rodou com IA:** o secret `ANTHROPIC_API_KEY` não está no projeto (função `saude` confirma).
+- Importação de CSV (`importar_base`) + vínculo produto → portfólio (`vincular_produto`, view `produtos_sem_vinculo`).
+- Colar conversa de suporte na ficha do cliente.
+- `Gestor7Client` (interface) + `Gestor7Mock` + conversores para `importar_base`/`conversas`. Sem `http.ts` até a documentação chegar.
+
+Testes: `supabase/tests/*.sql` (RLS e importação), `*.test.ts` (regras, CSV, conversa, Gestor 7) — todos passando.
+
+Pendente da fase 1: **primeiro diagnóstico real (bloqueado pela chave)**, rotina semanal (pg_cron), alertas por e-mail
+(precisa de provedor), edição de portfólio/convite de vendedores, deploy e domínio. Modo escuro não implementado.
 
 **Antes de entrar dado real:** apagar a Revenda Demonstração e os 3 usuários de demonstração.
 
