@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { BarChart3, Briefcase, LogOut, Phone, Settings, Target } from 'lucide-react'
 import { useSessao } from '../lib/sessao'
 import { SeletorTema } from '../lib/tema'
@@ -35,14 +35,14 @@ export default function Layout() {
         </nav>
         <div className="mb-3"><SeletorTema /></div>
         <div className="border-t border-slate-200 pt-3 text-xs text-slate-500">
-          <div className="truncate font-medium text-slate-700">{perfil?.nome ?? perfil?.email}</div>
+          <Link to="/conta" className="block truncate font-medium text-slate-700 hover:underline" title="Minha conta">{perfil?.nome ?? perfil?.email}</Link>
           <div className="mb-2">{perfil?.papel === 'admin' ? 'Administrador' : 'Vendedor'}</div>
           <button onClick={sair} className="flex items-center gap-1 hover:text-slate-900"><LogOut size={14} /> Sair</button>
         </div>
       </aside>
 
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-        <span className="font-bold">⛏️ Garimpo</span>
+        <Link to="/conta" className="font-bold">⛏️ Garimpo</Link>
         <div className="flex items-center gap-4">
           <SeletorTema compacto />
           <button onClick={sair} aria-label="Sair" className="text-slate-500"><LogOut size={18} /></button>

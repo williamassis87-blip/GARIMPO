@@ -8,6 +8,7 @@ import FichaCliente from './paginas/FichaCliente'
 import Oportunidades from './paginas/Oportunidades'
 import Relatorios from './paginas/Relatorios'
 import Configuracao from './paginas/Configuracao'
+import MinhaConta from './paginas/MinhaConta'
 
 export default function App() {
   const { carregando, sessao, perfil, sair } = useSessao()
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="carteira/:id" element={<FichaCliente />} />
         <Route path="oportunidades" element={<Oportunidades />} />
         <Route path="relatorios" element={<Relatorios />} />
+        <Route path="conta" element={<MinhaConta />} />
         {perfil.papel === 'admin' && <Route path="configuracao" element={<Configuracao />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
