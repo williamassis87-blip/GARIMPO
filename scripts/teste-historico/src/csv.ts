@@ -1,4 +1,4 @@
-import type { Oportunidade } from './tipos.ts'
+import type { Oportunidade } from '../../../supabase/functions/_shared/tiflux/tipos.ts'
 
 const celula = (v: unknown) => {
   const s = v === null || v === undefined ? '' : String(v)

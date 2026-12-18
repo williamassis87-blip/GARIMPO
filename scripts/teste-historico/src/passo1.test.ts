@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { mascarar } from './mascarar.ts'
-import { chatParaConversa, semHtml, temFalaDoCliente, ticketParaConversa } from './normalizar.ts'
+import { mascarar } from '../../../supabase/functions/_shared/tiflux/mascarar.ts'
+import { chatParaConversa, semHtml, temFalaDoCliente, ticketParaConversa } from '../../../supabase/functions/_shared/tiflux/normalizar.ts'
 import { gerarCsv } from './csv.ts'
 import { agruparPorCliente, custoLote, validar, MODELO_ANALISE } from './ia.ts'
-import type { ItemCatalogo } from './tipos.ts'
+import type { ItemCatalogo } from '../../../supabase/functions/_shared/tiflux/tipos.ts'
 
 const f = JSON.parse(readFileSync(new URL('../fixtures/tiflux.json', import.meta.url), 'utf8'))
 const catalogo: ItemCatalogo[] = JSON.parse(readFileSync(new URL('../catalogo.exemplo.json', import.meta.url), 'utf8'))
@@ -66,4 +66,25 @@ test('CSV para Excel: BOM, ";" e aspas', () => {
 
 test('custo do lote é metade do preço cheio', () => {
   assert.equal(custoLote(MODELO_ANALISE, 1_000_000, 100_000), (2 + 1) * 0.5)
+})
+
+test('cliente da API: paginação e repetição em 429, sem rede real', async () => {
+  const { novoClienteTiflux } = await import('../../../supabase/functions/_shared/tiflux/api.ts')
+  const chamadas: string[] = []
+  let primeira429 = true
+  const original = globalThis.fetch
+  globalThis.fetch = (async (url: URL) => {
+    chamadas.push(url.pathname + url.search)
+    if (primeira429) { primeira429 = false; return new Response('', { status: 429 }) }
+    const pagina = Number(url.searchParams.get('offset'))
+    const itens = pagina === 1 ? Array.from({ length: 2 }, (_, i) => ({ id: i })) : pagina === 2 ? [{ id: 9 }] : []
+    return new Response(JSON.stringify(itens), { status: 200 })
+  }) as typeof fetch
+  try {
+    const api = novoClienteTiflux('x', 'https://exemplo.test/api/v2', 0)
+    const r = await api.chamar<unknown[]>('/tickets')
+    assert.ok(Array.isArray(r))
+    const t = await (api as unknown as { listarTickets: (a: string, b: string) => Promise<unknown[]> }).listarTickets('a', 'b')
+    assert.equal(t.length, 2, 'página com menos itens que o limite encerra a busca')
+  } finally { globalThis.fetch = original }
 })

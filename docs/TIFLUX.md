@@ -45,3 +45,9 @@ Legenda: **[Certeza]** está escrito na documentação · **[Provável]** deduç
    periódica). Como o resumo é diário, propor: chats consultados a cada 15 minutos (ou só na rodada diária).
 2. Cada ticket custa 1 chamada a mais (respostas); cada chat, 1+ (mensagens). Com 120 req/min, 90 dias de histórico
    com ~3.000 conversas levam ~30 min de coleta. **[Provável]**
+
+## Confirmado em chamada real (18/12, com token inválido de propósito)
+- `GET /chats/archived` existe e exige o token: com token inválido responde
+  `401 {"error_code":40101,"message":"Problems with Authorization","detail":{"error":["Not enough or too many segments"]}}`.
+  → o token é **JWT** (três partes separadas por ponto). A tela de configuração já valida esse formato.
+- Ainda a confirmar com token válido: campo do texto da resposta de ticket, cliente × técnico, início da paginação.

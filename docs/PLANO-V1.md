@@ -26,3 +26,16 @@ o comercial da Plan avalia as 30 oportunidades de maior confiança; se menos de 
 - Campo do texto da resposta de ticket (`name`?) e como distinguir cliente × técnico (`user_id` nulo?).
 - Paginação: `offset` começa em 1 (número da página)?
 - Formato do link para abrir ticket/chat no Tiflux (para o e-mail).
+
+## Passos 2 e 3 (feitos em 18/12, antes da avaliação do passo 1 — só a parte que serve qualquer resultado)
+- Banco (migrações 10–13, só acréscimos): `integracoes_tiflux` (token no Vault), segredo do webhook (só hash),
+  `execucoes` (custo por rodada), triagem por conversa, `apagar_dados_revenda` (LGPD), agendamento a cada 15 min.
+- `ingest-tiflux`: webhook de tickets; segredo da revenda; busca as respostas na API; sem duplicar; sem texto em log;
+  guarda só o payload mínimo (sem e-mail/telefone do solicitante).
+- `sincronizar-tiflux`: chats finalizados + tickets que ficaram sem respostas; até 90 chamadas por revenda por rodada.
+- Tela Configurações › Conexão com o Tiflux: token (vai para o cofre), URL e token do webhook, estado e erros legíveis.
+- Testado em produção: 401 sem/errado segredo, gravação mascarada, repetição sem duplicar, agendamento autenticado
+  pelo cofre, erro real do Tiflux registrado e exibido.
+
+**Não feito de propósito (espera a avaliação do passo 1):** `daily-run` (triagem + análise diárias com IA) e e-mail do resumo.
+Diferença do briefing: a triagem é por conversa, não por mensagem (a conversa é a unidade que a IA precisa ler).

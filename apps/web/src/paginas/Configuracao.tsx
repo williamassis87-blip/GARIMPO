@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { reais } from '../lib/formato'
 import ImportarBase from '../componentes/ImportarBase'
 import VinculoProdutos from '../componentes/VinculoProdutos'
+import ConexaoTiflux from '../componentes/ConexaoTiflux'
 
 interface Item { id: string; produto: string; preco_mensal: number | null; preco_implantacao: number | null; sinais_de_venda: string | null; ativo: boolean }
 interface Usuario { user_id: string; nome: string | null; email: string | null; papel: string }
@@ -20,6 +21,7 @@ export default function Configuracao() {
   return (
     <div className="space-y-6">
       <h1 className="text-[22px] font-semibold tracking-[-0.02em] md:text-2xl">Configuração</h1>
+      <ConexaoTiflux />
       <ImportarBase aoImportar={() => setVersao((v) => v + 1)} />
       <VinculoProdutos itens={itens} versao={versao} />
       <section className="painel p-4 overflow-x-auto p-0">
@@ -48,7 +50,7 @@ export default function Configuracao() {
           ))}
         </ul>
       </section>
-      <p className="text-sm text-suave">Edição do portfólio, convite de vendedores e conexão com o Gestor 7 entram na próxima etapa.</p>
+      <p className="text-sm text-suave">Edição do portfólio e convite de vendedores entram na próxima etapa.</p>
     </div>
   )
 }

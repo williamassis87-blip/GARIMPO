@@ -1,4 +1,4 @@
-import type { ChatT7, MensagemChatT7, RespostaT7, TicketT7 } from './tiflux.ts'
+import type { ChatT7, MensagemChatT7, RespostaT7, TicketT7 } from './api.ts'
 import type { Conversa, Mensagem } from './tipos.ts'
 import { mascarar } from './mascarar.ts'
 

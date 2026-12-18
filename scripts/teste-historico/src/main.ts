@@ -8,10 +8,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import Anthropic from '@anthropic-ai/sdk'
 import * as T from './tiflux.ts'
-import { chatParaConversa, temFalaDoCliente, ticketParaConversa } from './normalizar.ts'
+import { chatParaConversa, temFalaDoCliente, ticketParaConversa } from '../../../supabase/functions/_shared/tiflux/normalizar.ts'
 import { agruparPorCliente, analisar, triar, validar, type Descarte, type Uso } from './ia.ts'
 import { gerarCsv } from './csv.ts'
-import type { Conversa, ItemCatalogo, Oportunidade } from './tipos.ts'
+import type { Conversa, ItemCatalogo, Oportunidade } from '../../../supabase/functions/_shared/tiflux/tipos.ts'
 
 const args = process.argv.slice(2)
 const etapa = args[0]

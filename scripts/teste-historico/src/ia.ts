@@ -2,7 +2,7 @@
 // Saída sempre em JSON estruturado + validação zod. Regras do Garimpo aplicadas depois, fora da IA.
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
-import type { Confianca, Conversa, ItemCatalogo, Oportunidade } from './tipos.ts'
+import type { Confianca, Conversa, ItemCatalogo, Oportunidade } from '../../../supabase/functions/_shared/tiflux/tipos.ts'
 import { evidenciaEstaNaFonte, normalizar } from '../../../supabase/functions/_shared/regras.ts'
 
 export const MODELO_TRIAGEM = 'claude-haiku-5-5'
