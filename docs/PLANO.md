@@ -115,8 +115,13 @@ Também feito (18/12, segunda parte):
 
 Testes: `supabase/tests/*.sql` (RLS e importação), `*.test.ts` (regras, CSV, conversa, Gestor 7) — todos passando.
 
+Deploy (18/12): Railway, projeto `garimpo`, serviço `garimpo-web` (raiz `apps/web`, Dockerfile + Caddy),
+deploy automático a cada push na `main` que mexa em `apps/web/**`.
+Endereço provisório: https://garimpo-web-production-bc89c394.up.railway.app — domínio próprio depende do registro no registro.br.
+Tema claro/escuro/sistema (escala de cores por variáveis CSS; paleta dos gráficos validada nos dois fundos).
+
 Pendente da fase 1: **primeiro diagnóstico real (bloqueado pela chave)**, rotina semanal (pg_cron), alertas por e-mail
-(precisa de provedor), edição de portfólio/convite de vendedores, deploy e domínio. Modo escuro não implementado.
+(precisa de provedor), edição de portfólio/convite de vendedores, domínio próprio, URL do site nas configurações de Auth do Supabase.
 
 **Antes de entrar dado real:** apagar a Revenda Demonstração e os 3 usuários de demonstração.
 
