@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Search, Sparkles } from 'lucide-react'
+import { useSessao } from '../lib/sessao'
+import { diagnosticarCarteira } from '../lib/diagnostico'
 import { supabase } from '../lib/supabase'
 import { reais } from '../lib/formato'
 
@@ -16,6 +18,15 @@ export default function Carteira() {
   const [lacunas, setLacunas] = useState<Record<string, string[]>>({})
   const [busca, setBusca] = useState('')
   const [carregando, setCarregando] = useState(true)
+  const { perfil } = useSessao()
+  const [progresso, setProgresso] = useState<{ feitos: number; total: number; erros: string[] } | null>(null)
+
+  const rodarCarteira = async () => {
+    if (!window.confirm(`Gerar diagnóstico por IA para ${clientes.length} clientes? Cada análise tem custo de IA.`)) return
+    setProgresso({ feitos: 0, total: clientes.length, erros: [] })
+    await diagnosticarCarteira(clientes.map((c) => c.id), (feitos, erros) =>
+      setProgresso({ feitos, total: clientes.length, erros: [...erros] }))
+  }
 
   useEffect(() => {
     ;(async () => {
@@ -45,11 +56,23 @@ export default function Carteira() {
           <h1 className="text-2xl font-bold tracking-tight">Carteira</h1>
           <p className="text-sm text-slate-500">{clientes.length} clientes</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {perfil?.papel === 'admin' && (
+          <button className="botao-primario" onClick={rodarCarteira} disabled={!!progresso && progresso.feitos < progresso.total}>
+            <Sparkles size={14} /> {progresso && progresso.feitos < progresso.total ? `Analisando ${progresso.feitos}/${progresso.total}…` : 'Diagnosticar carteira'}
+          </button>
+        )}
         <label className="relative">
           <Search size={16} className="absolute left-2.5 top-2 text-slate-400" />
           <input className="campo w-64 pl-8" placeholder="Buscar cliente, cidade, segmento" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </label>
+        </div>
       </div>
+      {progresso && progresso.feitos >= progresso.total && (
+        <p className={`rounded-lg px-3 py-2 text-sm ${progresso.erros.length ? 'bg-amber-50 text-amber-800' : 'bg-green-50 text-green-800'}`}>
+          Diagnóstico concluído: {progresso.total - progresso.erros.length} ok{progresso.erros.length ? `, ${progresso.erros.length} com erro (${progresso.erros[0]})` : ''}. Veja as oportunidades em Hoje.
+        </p>
+      )}
       {carregando ? <p className="text-slate-500">Carregando…</p> : (
         <div className="cartao overflow-x-auto p-0">
           <table className="w-full text-sm">

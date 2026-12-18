@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Sparkles } from 'lucide-react'
+import { useSessao } from '../lib/sessao'
+import { diagnosticar, type ResultadoDiagnostico } from '../lib/diagnostico'
 import { supabase } from '../lib/supabase'
 import { corStatus, corUrgencia, data, reais, rotuloStatus, rotuloUrgencia } from '../lib/formato'
 import type { Status, Urgencia } from '../lib/tipos'
@@ -17,10 +19,21 @@ interface Ficha {
 export default function FichaCliente() {
   const { id } = useParams()
   const [ficha, setFicha] = useState<Ficha | null | undefined>(undefined)
+  const { perfil } = useSessao()
+  const [rodando, setRodando] = useState(false)
+  const [resultado, setResultado] = useState<ResultadoDiagnostico | null>(null)
 
-  useEffect(() => {
-    supabase.rpc('ficha_cliente', { p_cliente: id }).then(({ data }) => setFicha((data as Ficha) ?? null))
-  }, [id])
+  const carregar = () => supabase.rpc('ficha_cliente', { p_cliente: id }).then(({ data }) => setFicha((data as Ficha) ?? null))
+  useEffect(() => { carregar() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const gerar = async () => {
+    setRodando(true)
+    setResultado(null)
+    const r = await diagnosticar(id!)
+    setResultado(r)
+    setRodando(false)
+    if (!r.erro) carregar()
+  }
 
   if (ficha === undefined) return <p className="text-slate-500">Carregando…</p>
   if (ficha === null) return <p>Cliente não encontrado ou sem acesso.</p>
@@ -54,7 +67,26 @@ export default function FichaCliente() {
         </div>
       </div>
       <div className="cartao">
-        <h2 className="mb-2 text-sm font-semibold text-slate-500">Último diagnóstico</h2>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-500">Último diagnóstico</h2>
+          {perfil?.papel === 'admin' && (
+            <button className="botao-primario" onClick={gerar} disabled={rodando}>
+              <Sparkles size={14} /> {rodando ? 'Analisando…' : 'Gerar diagnóstico'}
+            </button>
+          )}
+        </div>
+        {resultado?.erro && <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{resultado.erro}</p>}
+        {resultado && !resultado.erro && (
+          <div className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+            <p className="font-medium">{resultado.criadas} nova(s), {resultado.atualizadas} atualizada(s).</p>
+            {!!resultado.descartadas?.length && (
+              <details className="mt-1 text-xs text-slate-600">
+                <summary className="cursor-pointer">{resultado.descartadas.length} sugestão(ões) da IA descartada(s) pelas regras</summary>
+                <ul className="mt-1 list-disc pl-4">{resultado.descartadas.map((d, i) => <li key={i}><strong>{d.produto}</strong>: {d.motivo_descarte}</li>)}</ul>
+              </details>
+            )}
+          </div>
+        )}
         {ficha.ultimo_diagnostico ? (
           <p className="text-sm">{ficha.ultimo_diagnostico.resumo} <span className="text-xs text-slate-500">({data(ficha.ultimo_diagnostico.gerado_em)})</span></p>
         ) : <p className="text-sm text-slate-500">Nenhum diagnóstico gerado ainda.</p>}
