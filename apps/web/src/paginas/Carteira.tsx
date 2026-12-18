@@ -9,6 +9,7 @@ import { estaAberta } from '../lib/tipos'
 import { reais, relativo } from '../lib/formato'
 import Cabecalho from '../ui/Cabecalho'
 import Vazio, { Carregando } from '../ui/Vazio'
+import DrillLista, { type Drill } from '../ui/DrillLista'
 
 interface Cliente {
   id: string; nome: string; cidade: string | null; bairro: string | null; segmento: string | null
@@ -20,7 +21,8 @@ type Filtro = 'todos' | 'com' | 'sem_diag'
 export default function Carteira() {
   const navegar = useNavigate()
   const { perfil } = useSessao()
-  const { linhas } = useOportunidades()
+  const { linhas, recarregar } = useOportunidades()
+  const [drill, setDrill] = useState<Drill | null>(null)
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [lacunas, setLacunas] = useState<Record<string, string[]>>({})
   const [interacao, setInteracao] = useState<Record<string, string>>({})
@@ -119,29 +121,35 @@ export default function Carteira() {
               const abertas = porCliente[c.id]?.abertas ?? 0
               const ultima = ultimaInteracao(c.id)
               return (
-                <li key={c.id}>
-                  <button className="linha group md:gap-4" onClick={() => navegar(`/carteira/${c.id}`)}>
+                <li key={c.id} className="relative">
+                  {/* Link de fundo para a ficha; o número de oportunidades é um botão próprio por cima (sem botão dentro de botão). */}
+                  <button className="absolute inset-0 z-0 w-full transition-colors hover:bg-elevada/60" onClick={() => navegar(`/carteira/${c.id}`)} aria-label={`Abrir ${c.nome}`} />
+                  <div className="linha group pointer-events-none relative z-10 md:gap-4 hover:bg-transparent">
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{c.nome}</div>
                       <div className="truncate text-xs text-fraco">{[c.segmento, c.bairro, c.cidade].filter(Boolean).join(' · ')}</div>
                       <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-suave md:hidden">
                         <span>{tem.length} contratados</span><span>{falta} não possui</span>
-                        {abertas > 0 && <span className="text-oportunidade">{abertas} oportunidade(s)</span>}
+                        {abertas > 0 && <button className="pointer-events-auto text-oportunidade underline-offset-2 hover:underline" onClick={() => setDrill({ titulo: `${c.nome}: oportunidades abertas`, filtro: (o) => o.cliente_id === c.id && estaAberta(o.status) })}>{abertas} oportunidade(s)</button>}
                       </div>
                     </div>
                     <div className="hidden w-56 truncate text-sm text-suave md:block" title={tem.join(', ')}>{tem.join(', ') || '—'}</div>
                     <div className="num hidden w-24 text-right text-sm text-suave md:block">{falta}</div>
-                    <div className={`num hidden w-24 text-right text-sm md:block ${abertas ? 'font-medium text-oportunidade' : 'text-fraco'}`}>{abertas || '—'}</div>
+                    <div className={`num hidden w-24 text-right text-sm md:block ${abertas ? 'font-medium text-oportunidade' : 'text-fraco'}`}>
+                      {abertas ? <button className="pointer-events-auto rounded px-1.5 py-0.5 hover:bg-oportunidade/10 hover:underline" aria-label={`Ver ${abertas} oportunidades de ${c.nome}`}
+                        onClick={() => setDrill({ titulo: `${c.nome}: oportunidades abertas`, filtro: (o) => o.cliente_id === c.id && estaAberta(o.status), link: `/carteira/${c.id}` })}>{abertas}</button> : '—'}
+                    </div>
                     <div className="hidden w-28 text-sm text-suave md:block">{relativo(ultima)}</div>
                     <div className="num hidden w-24 text-right text-sm md:block">{c.valor_mensal ? reais(c.valor_mensal) : '—'}</div>
-                    <ChevronRight size={16} className="shrink-0 text-fraco transition-transform group-hover:translate-x-0.5" />
-                  </button>
+                    <ChevronRight size={16} className="shrink-0 text-fraco" />
+                  </div>
                 </li>
               )
             })}
           </ul>
         )}
       </div>
+      {drill && <DrillLista drill={drill} linhas={linhas} aoFechar={() => setDrill(null)} aoMudar={recarregar} />}
     </>
   )
 }

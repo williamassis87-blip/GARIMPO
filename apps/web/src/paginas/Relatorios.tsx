@@ -188,11 +188,13 @@ export default function Relatorios() {
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <LinhaMensal titulo="Receita fechada por mês" subtitulo="Realizado · pela data do fechamento · clique num mês para filtrar"
-          pontos={pontos} series={[{ chave: 'valor', nome: 'Receita', cor: SERIES[2] }]} formatar={reais} mesAtivo={mes} aoClicarMes={setMes} />
+        <LinhaMensal titulo="Receita fechada por mês" subtitulo="Realizado · pela data do fechamento · clique num mês para ver as vendas"
+          pontos={pontos} series={[{ chave: 'valor', nome: 'Receita', cor: SERIES[2] }]} formatar={reais} mesAtivo={mes} aoClicarMes={setMes}
+          aoAbrirMes={(m, r) => abrir(`Vendas fechadas em ${r}`, (o) => daBase(o) && o.status === 'fechou' && !!o.fechado_em && chaveMes(o.fechado_em) === m)} />
         <LinhaMensal titulo="Identificadas × fechadas" subtitulo="Oportunidades por mês"
           pontos={pontos} series={[{ chave: 'criadas', nome: 'Identificadas', cor: SERIES[0] }, { chave: 'fechadas', nome: 'Fechadas', cor: SERIES[1] }]}
-          formatar={(v) => String(Math.round(v))} mesAtivo={mes} aoClicarMes={setMes} />
+          formatar={(v) => String(Math.round(v))} mesAtivo={mes} aoClicarMes={setMes}
+          aoAbrirMes={(m, r) => abrir(`${r}: identificadas e fechadas`, (o) => daBase(o) && (chaveMes(o.criado_em) === m || (o.status === 'fechou' && !!o.fechado_em && chaveMes(o.fechado_em) === m)))} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -251,11 +253,17 @@ export default function Relatorios() {
                   onClick={() => abrir(`Vendedor: ${r.vendedor}`, (o) => ehIdentificada(o) && o.vendedor === r.vendedor, `/oportunidades?aba=todas&vendedor=${encodeURIComponent(r.vendedor)}`)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLElement).click()}>
                   <td className="px-4 py-2.5">{r.vendedor}</td>
-                  <td className="num px-4 py-2.5 text-right">{reais(r.fechado)}</td>
-                  <td className="num px-4 py-2.5 text-right text-suave">{r.vendas}</td>
-                  <td className="num px-4 py-2.5 text-right text-suave">{percentual(r.conversao)}</td>
-                  <td className="num px-4 py-2.5 text-right text-suave">{r.abertas}</td>
-                  <td className={`num px-4 py-2.5 text-right ${r.paradas ? 'text-atencao' : 'text-fraco'}`}>{r.paradas}</td>
+                  {([
+                    [reais(r.fechado), '', 'Vendas fechadas', (o: Oportunidade) => ehFechada(o)],
+                    [r.vendas, 'text-suave', 'Vendas fechadas', (o: Oportunidade) => ehFechada(o)],
+                    [percentual(r.conversao), 'text-suave', 'Decididas', (o: Oportunidade) => ehIdentificada(o) && (o.status === 'fechou' || o.status === 'perdida')],
+                    [r.abertas, 'text-suave', 'Abertas', (o: Oportunidade) => ehAberta(o)],
+                    [r.paradas, r.paradas ? 'text-atencao' : 'text-fraco', 'Paradas há mais de 7 dias', (o: Oportunidade) => daBase(o) && o.status === 'nova' && diasEntre(o.criado_em, new Date().toISOString()) > 7],
+                  ] as const).map(([valor, cor, nome, f], i) => (
+                    <td key={i} className={`num p-0 text-right ${cor}`}>
+                      <button className="w-full px-4 py-2.5 text-right hover:underline" onClick={(e) => { e.stopPropagation(); abrir(`${r.vendedor}: ${nome.toLowerCase()}`, (o) => o.vendedor === r.vendedor && f(o)) }}>{valor}</button>
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>

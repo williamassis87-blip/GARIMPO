@@ -60,7 +60,7 @@ export default function DrillLista({ drill, linhas, aoFechar, aoMudar }: {
         </div>
         {drill.link && (
           <footer className="border-t border-divisor px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-            <Link to={drill.link} className="btn-secundario w-full" onClick={aoFechar}>Abrir em Oportunidades <ArrowUpRight size={14} /></Link>
+            <Link to={drill.link} className="btn-secundario w-full" onClick={aoFechar}>{drill.link.startsWith('/carteira') ? 'Abrir ficha do cliente' : 'Abrir em Oportunidades'} <ArrowUpRight size={14} /></Link>
           </footer>
         )}
       </aside>

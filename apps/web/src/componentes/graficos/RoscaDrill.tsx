@@ -119,10 +119,11 @@ export default function RoscaDrill({ titulo, linhas, todas, caminho, metrica, ao
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-              <div>
+              <button className={`rounded-full px-3 py-2 ${aoAbrirLista ? 'pointer-events-auto transition-colors hover:bg-elevada/70' : ''}`}
+                onClick={() => abrirLista()} disabled={!aoAbrirLista} aria-label="Ver a lista deste total">
                 <div className="text-lg font-semibold tabular-nums">{metrica === 'valor' ? reais(total) : total}</div>
                 <div className="text-[11px] text-suave">{metrica === 'valor' ? 'fechado' : 'oportunidades'}</div>
-              </div>
+              </button>
             </div>
           </div>
           <ul className="space-y-1 text-sm">

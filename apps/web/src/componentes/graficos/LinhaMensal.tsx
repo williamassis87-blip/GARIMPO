@@ -8,7 +8,7 @@ export interface PontoMes { mes: string; rotulo: string; [k: string]: number | s
  * Linhas por mês com cruz + tooltip. Clique num mês para filtrar a página (drill temporal).
  * Uma escala só: medidas de grandezas diferentes vão em gráficos separados.
  */
-export default function LinhaMensal({ titulo, subtitulo, pontos, series, formatar, mesAtivo, aoClicarMes }: {
+export default function LinhaMensal({ titulo, subtitulo, pontos, series, formatar, mesAtivo, aoClicarMes, aoAbrirMes }: {
   titulo: string
   subtitulo?: string
   pontos: PontoMes[]
@@ -16,12 +16,17 @@ export default function LinhaMensal({ titulo, subtitulo, pontos, series, formata
   formatar: (v: number) => string
   mesAtivo: string | null
   aoClicarMes: (mes: string | null) => void
+  /** Drill: abre a lista do mês clicado. */
+  aoAbrirMes?: (mes: string, rotulo: string) => void
 }) {
   const clicar = (estado: { activeTooltipIndex?: number | string | null } | null) => {
     const i = estado?.activeTooltipIndex
     if (i === undefined || i === null) return
     const p = pontos[Number(i)]
-    if (p) aoClicarMes(mesAtivo === p.mes ? null : p.mes)
+    if (!p) return
+    const desmarcar = mesAtivo === p.mes
+    aoClicarMes(desmarcar ? null : p.mes)
+    if (!desmarcar) aoAbrirMes?.(p.mes, p.rotulo)
   }
   return (
     <div className="painel p-4">
@@ -58,7 +63,7 @@ export default function LinhaMensal({ titulo, subtitulo, pontos, series, formata
                         <span className="tabular-nums">{formatar(Number(p.value))}</span>
                       </div>
                     ))}
-                    <div className="mt-1 text-suave">Clique para filtrar este mês</div>
+                    <div className="mt-1 text-suave">Clique para ver a lista do mês</div>
                   </div>
                 )
               }}
